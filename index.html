@@ -44,7 +44,7 @@ video{width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;object-fit:
 .modal .row{justify-content:center}
 @media(max-width:520px){.vids{grid-template-columns:1fr}#msgs{height:280px}}
 </style></head><body>
-<div class="ban">Notice: The administrator host may observe any session at any time.</div>
+<div class="ban">Notice:have fun 😉.</div>
 <main>
 <section id="s1" class="card">
   <h1>CrossMeet</h1><p class="sub">Meet someone from the opposite team.</p>
@@ -52,17 +52,17 @@ video{width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;object-fit:
   <label for="co">From which country are you?</label><input id="co" type="text" maxlength="40" autocomplete="off">
   <label>Choose your team</label>
   <div class="teams">
-    <button class="team" data-t="1" type="button">men<small>Meets women</small></button>
-    <button class="team" data-t="2" type="button">women<small>Meets men</small></button>
+    <button class="team" data-t="1" type="button">men<small>Meets women😉</small></button>
+    <button class="team" data-t="2" type="button">women<small>Meets men😉</small></button>
   </div>
   <div class="err" id="err"></div>
-  <button class="btn big" id="go">Meet Someone</button>
+  <button class="btn big" id="go">Meet</button>
 </section>
 
 <section id="s2" class="card c" hidden>
-  <h1 style="font-size:26px">Scanning…</h1>
+  <h1 style="font-size:26px">Scanning for fun</h1>
   <div class="radar"></div>
-  <p class="sub" id="scanTxt">Looking for someone on the other team.</p>
+  <p class="sub" id="scanTxt">Looking for someone to have fun</p>
   <button class="btn ghost" id="cancel">Cancel</button>
 </section>
 
@@ -100,7 +100,7 @@ const pub=()=>sPres({...me,st,partner});
 
 $('go').onclick=()=>{
   const name=$('nm').value.trim(),country=$('co').value.trim();
-  if(!name||!country||!team){$('err').textContent='Enter your name, country and pick a team.';return}
+  if(!name||!country||!team){$('err').textContent='Enter your name, country first.';return}
   me={name,country,team};
   if(!room){
     room=joinRoom({appId:APP,rtcConfig:{iceServers:ICE}},'main');
@@ -156,7 +156,7 @@ function wire(){
     if(d.k==='req'&&!vidOn){$('mq').textContent=peers.get(id).name+' wants to start a video chat';$('modal').hidden=false}
     else if(d.k==='ok')startVid();
     else if(d.k==='no'){sys('Video request was denied.');$('vb').textContent='Request Video'}
-    else if(d.k==='end'){endVid(false);sys('Partner ended the video.')}
+    else if(d.k==='end'){endVid(false);sys(' your Partner ended the video.')}
   });
   room.onPeerStream((s,id)=>{if(id===partner){$('rv').srcObject=s;$('vids').hidden=false}});
 }
