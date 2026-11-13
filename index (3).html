@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrossMeet</title>
+<style>
+:root{--bg:#09090b;--card:#121216;--bd:#27272f;--o:#ff5e1a;--p:#ff1e7a;--g:linear-gradient(135deg,#ff5e1a,#ff1e7a);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#f4f4f5;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding-top:46px}
+.ban{position:fixed;top:0;left:0;right:0;z-index:9;background:#1c0f09;border-bottom:1px solid var(--o);color:#ffb594;text-align:center;padding:11px 12px;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:22px}
+h1{margin:0 0 4px;font-size:34px;letter-spacing:-1px;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+p.sub{margin:0 0 20px;color:#a1a1aa}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input[type=text]{width:100%;padding:13px 14px;background:#0c0c0f;border:1px solid var(--bd);border-radius:12px;color:#fff;font-size:16px}
+input:focus,button:focus-visible{outline:2px solid var(--o);outline-offset:1px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{background:#0c0c0f;border:2px solid var(--bd);border-radius:14px;padding:18px 8px;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.team small{display:block;font-weight:400;color:#a1a1aa}
+.team.on[data-t="1"]{border-color:var(--o);box-shadow:0 0 22px #ff5e1a55}
+.team.on[data-t="2"]{border-color:var(--p);box-shadow:0 0 22px #ff1e7a55}
+.btn{border:0;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:700;color:#fff;background:var(--g);cursor:pointer}
+.btn.ghost{background:#1b1b21;border:1px solid var(--bd)}
+.btn.big{width:100%;margin-top:22px;padding:16px}
+.err{color:#ff6b6b;margin-top:10px;min-height:1.2em;font-size:14px}
+.radar{width:230px;height:230px;margin:20px auto;border-radius:50%;position:relative;border:1px solid var(--o);background:repeating-radial-gradient(circle,transparent 0 37px,#ff5e1a33 38px 39px)}
+.radar:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#ff1e7a00 0,#ff1e7a00 70%,#ff5e1aaa 100%);animation:sp 2s linear infinite}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--g)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.radar:before{animation-duration:8s}}
+.c{text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.badge{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:700;color:#fff}
+.b1{background:var(--o)}.b2{background:var(--p)}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+video{width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;object-fit:cover}
+#msgs{height:340px;overflow-y:auto;background:#0c0c0f;border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:80%;padding:8px 12px;border-radius:14px;word-break:break-word;background:#1d1d24}
+.m.me{align-self:flex-end;background:var(--g)}
+.m.sys{align-self:center;background:none;color:#a1a1aa;font-size:13px}
+.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20;padding:18px}
+.modal .card{max-width:360px;text-align:center}
+.modal .row{justify-content:center}
+@media(max-width:520px){.vids{grid-template-columns:1fr}#msgs{height:280px}}
+</style></head><body>
+<div class="ban">Notice: The administrator host may observe any session at any time.</div>
+<main>
+<section id="s1" class="card">
+  <h1>CrossMeet</h1><p class="sub">Meet someone from the opposite team.</p>
+  <label for="nm">What is your name?</label><input id="nm" type="text" maxlength="30" autocomplete="off">
+  <label for="co">From which country are you?</label><input id="co" type="text" maxlength="40" autocomplete="off">
+  <label>Choose your team</label>
+  <div class="teams">
+    <button class="team" data-t="1" type="button">Team 1<small>Meets Team 2</small></button>
+    <button class="team" data-t="2" type="button">Team 2<small>Meets Team 1</small></button>
+  </div>
+  <div class="err" id="err"></div>
+  <button class="btn big" id="go">Meet Someone</button>
+</section>
+
+<section id="s2" class="card c" hidden>
+  <h1 style="font-size:26px">Scanning…</h1>
+  <div class="radar"></div>
+  <p class="sub" id="scanTxt">Looking for someone on the other team.</p>
+  <button class="btn ghost" id="cancel">Cancel</button>
+</section>
+
+<section id="s3" class="card" hidden>
+  <div class="bar">
+    <div><b id="pn"></b> <span id="pc" style="color:#a1a1aa"></span> <span id="pt" class="badge"></span></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="vb">Request Video</button><button class="btn" id="next">Next</button></div>
+  </div>
+  <div class="vids" id="vids" hidden><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video></div>
+  <div id="msgs"></div>
+  <div class="row"><input id="ci" type="text" placeholder="Type a message" autocomplete="off"><button class="btn" id="send">Send</button></div>
+</section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="card">
+  <h2 style="margin:0 0 6px" id="mq"></h2><p class="sub">Your camera and microphone turn on only if you allow.</p>
+  <div class="row"><button class="btn" id="allow">Allow</button><button class="btn ghost" id="deny">Deny</button></div>
+</div></div>
+
+<script type="module">
+import {joinRoom,selfId} from 'https://cdn.jsdelivr.net/npm/trystero@0.21.5/+esm';
+const APP='crossmeet-p2p-v1-7c1e', $=id=>document.getElementById(id);
+const ICE=[{urls:'stun:stun.l.google.com:19302'}];
+let me={},st='idle',partner=null,busy=0,room,local=null,vidOn=false,team=0;
+const peers=new Map(),hosts=new Set();
+let sPres,sReq,sChat,sVid,sHost,sTel;
+
+document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{
+  team=+b.dataset.t;document.querySelectorAll('.team').forEach(x=>x.classList.toggle('on',x===b))});
+const show=n=>['s1','s2','s3'].forEach((s,i)=>$(s).hidden=i!==n-1);
+const sys=t=>add(t,'sys');
+function add(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('msgs').append(d);$('msgs').scrollTop=1e9}
+const tgt=()=>[...hosts];
+const pub=()=>sPres({...me,st,partner});
+
+$('go').onclick=()=>{
+  const name=$('nm').value.trim(),country=$('co').value.trim();
+  if(!name||!country||!team){$('err').textContent='Enter your name, country and pick a team.';return}
+  me={name,country,team};
+  if(!room){
+    room=joinRoom({appId:APP,rtcConfig:{iceServers:ICE}},'main');
+    [sPres,gPres]=room.makeAction('pres');[sReq,gReq]=room.makeAction('req');
+    [sChat,gChat]=room.makeAction('chat');[sVid,gVid]=room.makeAction('vid');
+    [sHost,gHost]=room.makeAction('host');[sTel,gTel]=room.makeAction('tel');
+    wire();
+  }
+  queue();
+};
+let gPres,gReq,gChat,gVid,gHost,gTel;
+
+function queue(){st='w';partner=null;busy=0;$('msgs').innerHTML='';show(2);pub();tick()}
+function pair(id){
+  const p=peers.get(id);partner=id;st='p';busy=0;
+  $('pn').textContent=p.name;$('pc').textContent=p.country;
+  $('pt').textContent='Team '+p.team;$('pt').className='badge b'+p.team;
+  $('msgs').innerHTML='';sys('Connected. Say hi!');show(3);pub();
+}
+function tick(){
+  if(st!=='w'||busy)return;
+  const t=[...peers].filter(([id,p])=>p.st==='w'&&p.team!==me.team&&selfId<id).map(x=>x[0]).sort()[0];
+  if(!t)return;
+  busy=1;sReq({k:'req'},t);setTimeout(()=>{busy=0},3000);
+}
+function leave(notify){
+  endVid(notify);
+  if(notify&&partner)sReq({k:'rel'},partner);
+  queue();
+}
+
+function wire(){
+  setInterval(tick,2000);
+  room.onPeerJoin(id=>{sPres({...me,st,partner},id)});
+  room.onPeerLeave(id=>{
+    peers.delete(id);hosts.delete(id);
+    if(id===partner){alert2('Your partner left. Searching again.');leave(false)}
+  });
+  gPres((d,id)=>{peers.set(id,d);tick()});
+  gHost((d,id)=>{hosts.add(id);if(local)try{room.addStream(local,[id])}catch(e){}});
+  gReq((d,id)=>{
+    const p=peers.get(id);
+    if(d.k==='req'){
+      if(st==='w'&&p&&p.team!==me.team){pair(id);sReq({k:'acc'},id)}else sReq({k:'no'},id);
+    }else if(d.k==='acc'){
+      busy=0;
+      if(st==='w'&&p&&p.team!==me.team)pair(id);else if(partner!==id)sReq({k:'rel'},id);
+    }else if(d.k==='rel'&&id===partner){alert2('Your partner moved on. Searching again.');leave(false)}
+  });
+  gChat((t,id)=>{if(id===partner)add(String(t).slice(0,1000),'')});
+  gVid((d,id)=>{
+    if(id!==partner)return;
+    if(d.k==='req'&&!vidOn){$('mq').textContent=peers.get(id).name+' wants to start a video chat';$('modal').hidden=false}
+    else if(d.k==='ok')startVid();
+    else if(d.k==='no'){sys('Video request was denied.');$('vb').textContent='Request Video'}
+    else if(d.k==='end'){endVid(false);sys('Partner ended the video.')}
+  });
+  room.onPeerStream((s,id)=>{if(id===partner){$('rv').srcObject=s;$('vids').hidden=false}});
+}
+function alert2(t){setTimeout(()=>{$('scanTxt').textContent=t},0)}
+
+$('cancel').onclick=()=>{st='idle';pub();show(1)};
+$('next').onclick=()=>leave(true);
+const send=()=>{
+  const t=$('ci').value.trim();if(!t||st!=='p')return;
+  sChat(t,partner);add(t,'me');$('ci').value='';
+  if(hosts.size)sTel({a:selfId,b:partner,n:me.name,t},tgt());
+};
+$('send').onclick=send;$('ci').onkeydown=e=>{if(e.key==='Enter')send()};
+
+$('vb').onclick=()=>{
+  if(vidOn){endVid(true);return}
+  sVid({k:'req'},partner);$('vb').textContent='Waiting for reply…';sys('Video request sent.');
+};
+$('allow').onclick=()=>{$('modal').hidden=true;sVid({k:'ok'},partner);startVid()};
+$('deny').onclick=()=>{$('modal').hidden=true;sVid({k:'no'},partner)};
+
+async function startVid(){
+  try{
+    local=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  }catch(e){sys('Camera or microphone access was blocked.');sVid({k:'end'},partner);$('vb').textContent='Request Video';return}
+  vidOn=true;$('lv').srcObject=local;$('vids').hidden=false;$('vb').textContent='End Video';
+  room.addStream(local,[partner,...hosts]);
+}
+function endVid(notify){
+  if(notify&&partner&&vidOn)sVid({k:'end'},partner);
+  if(local){try{room.removeStream(local,[partner,...hosts].filter(Boolean))}catch(e){}local.getTracks().forEach(t=>t.stop())}
+  local=null;vidOn=false;$('rv').srcObject=null;$('lv').srcObject=null;$('vids').hidden=true;$('vb').textContent='Request Video';
+  $('modal').hidden=true;
+}
+</script></body></html>
