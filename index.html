@@ -62,10 +62,10 @@
       padding: 14px; text-align: center; cursor: pointer; user-select: none;
     }
     .team-card .team-title { font-weight: 700; font-size: 0.95rem; }
-    .team-card[data-team="team1"].selected { border-color: var(--accent-orange); background: rgba(255, 94, 26, 0.1); }
-    .team-card[data-team="team1"].selected .team-title { color: var(--accent-orange); }
-    .team-card[data-team="team2"].selected { border-color: var(--accent-pink); background: rgba(255, 30, 122, 0.1); }
-    .team-card[data-team="team2"].selected .team-title { color: var(--accent-pink); }
+    .team-card[data-team="men"].selected { border-color: var(--accent-orange); background: rgba(255, 94, 26, 0.1); }
+    .team-card[data-team="men"].selected .team-title { color: var(--accent-orange); }
+    .team-card[data-team="women"].selected { border-color: var(--accent-pink); background: rgba(255, 30, 122, 0.1); }
+    .team-card[data-team="women"].selected .team-title { color: var(--accent-pink); }
     .btn-primary {
       width: 100%; padding: 14px; border: none; border-radius: 14px; background: var(--gradient-primary);
       color: white; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px var(--glow-orange);
@@ -93,8 +93,8 @@
     .partner-name { font-weight: 700; font-size: 1rem; }
     .partner-meta { font-size: 0.75rem; color: var(--text-muted); }
     .team-badge { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
-    .team-badge.team1 { background: rgba(255, 94, 26, 0.18); color: var(--accent-orange); }
-    .team-badge.team2 { background: rgba(255, 30, 122, 0.18); color: var(--accent-pink); }
+    .team-badge.men { background: rgba(255, 94, 26, 0.18); color: var(--accent-orange); }
+    .team-badge.women { background: rgba(255, 30, 122, 0.18); color: var(--accent-pink); }
     
     /* Video Grid */
     .video-grid {
@@ -151,8 +151,8 @@
       <div class="field-group">
         <label>Select Team</label>
         <div class="team-grid">
-          <div class="team-card selected" data-team="team1"><div class="team-title">TEAM 1</div></div>
-          <div class="team-card" data-team="team2"><div class="team-title">TEAM 2</div></div>
+          <div class="team-card selected" data-team="men"><div class="team-title">men</div></div>
+          <div class="team-card" data-team="women"><div class="team-title">women</div></div>
         </div>
       </div>
       <button class="btn-primary" id="meet-btn">Meet Someone</button>
@@ -175,7 +175,7 @@
           <div class="partner-name" id="partner-name">Opponent</div>
           <div class="partner-meta" id="partner-country">Country</div>
         </div>
-        <span class="team-badge" id="partner-badge">TEAM 2</span>
+        <span class="team-badge" id="partner-badge">women</span>
       </div>
 
       <!-- Video Section (Hidden by default) -->
@@ -219,7 +219,7 @@
   <script type="module">
     import { joinRoom, selfId } from 'https://esm.sh/trystero@0.20.1/torrent';
 
-    let selectedTeam = 'team1';
+    let selectedTeam = 'men';
     let myProfile = null;
     let room = null;
     let matchedPeerId = null;
