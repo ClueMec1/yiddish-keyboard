@@ -1,292 +1,701 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>PSR-E373 Hasidic Scale & Ear System</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #121212;
-      color: #f0f0f0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      margin: 0;
-    }
-    .controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-bottom: 16px;
-      background: #1e1e1e;
-      padding: 14px;
-      border-radius: 10px;
-    }
-    select, button {
-      padding: 10px 14px;
-      font-size: 0.95rem;
-      border-radius: 6px;
-      border: 1px solid #444;
-      background: #2a2a2a;
-      color: #fff;
-      cursor: pointer;
-    }
-    button.primary { background: #2563eb; border-color: #2563eb; font-weight: 600; }
-    button:hover { opacity: 0.9; }
-    #status { margin-bottom: 14px; font-size: 0.95rem; color: #9ca3af; }
-    #feedback {
-      font-size: 1.2rem;
-      font-weight: bold;
-      height: 30px;
-      margin-bottom: 16px;
-      color: #60a5fa;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>P2P Connect</title>
+<style>
+  :root {
+    --bg: #0d0d12;
+    --card: #16161f;
+    --card-2: #1f1f2b;
+    --text: #f5f5f7;
+    --muted: #8e8e9e;
+    --grad: linear-gradient(135deg, #ff7a18 0%, #ff2e86 100%);
+    --green: #22c55e;
+    --red: #ef4444;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .btn {
+    background: var(--grad); color: #fff; border: none; border-radius: 12px;
+    padding: 12px 18px; font-weight: 600; font-size: 15px; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn:active { opacity: .8; }
+  .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: var(--red); }
+  input, select {
+    width: 100%; background: var(--card-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    font-size: 15px; outline: none;
+  }
+  input:focus { border-color: #ff5555; }
 
-    /* Piano Keyboard Styling */
-    .piano {
-      position: relative;
-      display: flex;
-      height: 200px;
-      user-select: none;
-      background: #000;
-      padding: 6px;
-      border-radius: 8px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-    }
-    .white-key {
-      width: 44px;
-      height: 100%;
-      background: #fff;
-      border: 1px solid #333;
-      border-radius: 0 0 5px 5px;
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 8px;
-      color: #555;
-      font-size: 0.75rem;
-      font-weight: bold;
-    }
-    .black-key {
-      width: 28px;
-      height: 62%;
-      background: #181818;
-      border: 1px solid #000;
-      border-radius: 0 0 4px 4px;
-      margin-left: -14px;
-      margin-right: -14px;
-      z-index: 2;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 6px;
-      color: #aaa;
-      font-size: 0.65rem;
-    }
+  /* Auth / Sign-in Screen */
+  #auth-screen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: flex; flex-direction: column; justify-content: center; padding: 24px;
+  }
+  .auth-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 22px; max-width: 400px; width: 100%; margin: auto;
+  }
+  .logo {
+    font-size: 26px; font-weight: 800; background: var(--grad);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
+  }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 
-    /* Scale & Active States */
-    .in-scale.white-key { background: #dbeafe; border-bottom: 5px solid #2563eb; }
-    .in-scale.black-key { background: #1e3a8a; border-bottom: 4px solid #60a5fa; }
-    .root-note.white-key { background: #fef08a; border-bottom: 5px solid #eab308; }
-    .root-note.black-key { background: #854d0e; border-bottom: 4px solid #facc15; }
-    .active { background: #22c55e !important; color: #000 !important; }
-    .wrong { background: #ef4444 !important; color: #fff !important; }
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  header .title { font-weight: 700; font-size: 17px; }
+  header .me { font-size: 12px; color: var(--muted); }
 
-    .legend {
-      display: flex;
-      gap: 16px;
-      margin-top: 14px;
-      font-size: 0.85rem;
-      color: #ccc;
-    }
-    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
-  </style>
+  /* Main Views */
+  main { flex: 1; overflow-y: auto; padding: 14px; display: none; }
+  main.active { display: block; }
+
+  /* Lists */
+  .user-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .user-info { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--grad);
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px;
+    background: var(--muted);
+  }
+  .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .small { font-size: 12px; color: var(--muted); }
+
+  /* Chat View */
+  #chat-view {
+    display: none; flex-direction: column; height: 100%; padding: 0;
+  }
+  #chat-view.active { display: flex; }
+  .chat-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  .chat-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; font-size: 14px; cursor: pointer;
+  }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .msg {
+    max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4;
+    word-wrap: break-word;
+  }
+  .msg.me { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.them { align-self: flex-start; background: var(--card-2); border-bottom-left-radius: 4px; }
+  .msg .meta { font-size: 10px; opacity: .7; margin-top: 4px; text-align: right; }
+  .chat-input-bar {
+    display: flex; gap: 8px; padding: 10px 12px; background: var(--card);
+    border-top: 1px solid var(--border); align-items: center;
+  }
+
+  /* Video Overlay */
+  #call-overlay {
+    display: none; position: fixed; inset: 0; background: #000; z-index: 90;
+    flex-direction: column; justify-content: space-between; padding: 20px;
+  }
+  #call-overlay.active { display: flex; }
+  #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #local-video {
+    position: absolute; top: 18px; right: 18px; width: 110px; height: 150px;
+    border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,0.4); z-index: 92;
+  }
+  .call-controls {
+    position: relative; z-index: 93; display: flex; justify-content: center; gap: 18px; margin-top: auto;
+  }
+
+  /* Bottom Nav */
+  nav {
+    display: flex; background: var(--card); border-top: 1px solid var(--border);
+  }
+  nav button {
+    flex: 1; background: none; border: none; color: var(--muted);
+    padding: 12px 0; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  nav button.active { color: #ff5a5f; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px;
+    background: var(--card-2); color: var(--muted); margin-left: 6px;
+  }
+  .badge.p2p { background: rgba(34,197,94,0.18); color: var(--green); }
+</style>
 </head>
 <body>
 
-  <h2>Yamaha PSR-E373 Niggun & Ear Trainer</h2>
-
-  <div class="controls">
-    <button id="connectBtn" class="primary">1. Connect Yamaha</button>
-    
-    <select id="rootSelect" title="Root Note">
-      <option value="0">Root: C</option>
-      <option value="1">Root: C# / Db</option>
-      <option value="2" selected>Root: D (Classic Niggun)</option>
-      <option value="3">Root: D# / Eb</option>
-      <option value="4">Root: E</option>
-      <option value="5">Root: F</option>
-      <option value="6">Root: F#</option>
-      <option value="7">Root: G</option>
-      <option value="8">Root: G# / Ab</option>
-      <option value="9">Root: A</option>
-      <option value="10">Root: A# / Bb</option>
-      <option value="11">Root: B</option>
-    </select>
-
-    <select id="scaleSelect" title="Scale Mode">
-      <option value="freygish" selected>Freygish / Ahava Rabbah (Phrygian Dom.)</option>
-      <option value="minor">Natural Minor (Aeolian)</option>
-      <option value="harmonicMinor">Harmonic Minor</option>
-      <option value="misheberach">Mi Sheberach (Ukrainian Dorian)</option>
-      <option value="major">Major</option>
-    </select>
-
-    <button id="earBtn">2. Play Ear Challenge (4 Notes)</button>
-    <button id="repeatBtn" disabled>Repeat Phrase</button>
+<!-- Sign In / Claim 10-Digit Number -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="logo">P2P Connect</div>
+    <div class="sub">Pick a 10-digit ID number and your name. All chats & history stay on your phone.</div>
+    <div class="field">
+      <label>Display Name</label>
+      <input id="input-name" type="text" placeholder="e.g. Michael" maxlength="24" />
+    </div>
+    <div class="field">
+      <label>10-Digit Virtual Number</label>
+      <input id="input-number" type="tel" placeholder="5551234567" maxlength="10" />
+    </div>
+    <div id="auth-error" style="color:var(--red); font-size:13px; margin-bottom:10px;"></div>
+    <button class="btn" style="width:100%" onclick="signIn()">Continue</button>
   </div>
+</div>
 
-  <div id="status">Click "Connect Yamaha" to start.</div>
-  <div id="feedback"></div>
-
-  <div class="piano" id="piano"></div>
-
-  <div class="legend">
-    <span><i class="dot" style="background:#eab308;"></i>Root Note</span>
-    <span><i class="dot" style="background:#2563eb;"></i>Scale Note</span>
-    <span><i class="dot" style="background:#22c55e;"></i>Correct Key</span>
-    <span><i class="dot" style="background:#ef4444;"></i>Outside Scale / Wrong</span>
+<!-- Header -->
+<header>
+  <div>
+    <div class="title" id="header-title">Chats</div>
+    <div class="me" id="header-me">Not signed in</div>
   </div>
+  <button class="icon-btn" onclick="openAuthReset()">Change ID</button>
+</header>
 
-  <script>
-    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    const SCALES = {
-      freygish:, // e.g., D, Eb, F#, G, A, Bb, C
-      minor:,
-      harmonicMinor:,
-      misheberach:, // e.g., D, E, F, G#, A, B, C
-      major:         [0, 2, 4, 5, 7, 9, 11]
-    };
+<!-- View: Chats (Local Contacts) -->
+<main id="view-chats" class="active">
+  <div id="chats-list"></div>
+</main>
 
-    let midiOutput = null;
-    let currentScaleNotes = new Set();
-    let challengePhrase = [];
-    let userStep = 0;
+<!-- View: Discover & Search -->
+<main id="view-discover">
+  <div class="field">
+    <input id="search-input" type="text" placeholder="Search by 10-digit number or name..." oninput="renderDiscover()" />
+  </div>
+  <div id="discover-list"></div>
+</main>
 
-    const pianoEl = document.getElementById('piano');
-    const statusEl = document.getElementById('status');
-    const feedbackEl = document.getElementById('feedback');
-    const rootSelect = document.getElementById('rootSelect');
-    const scaleSelect = document.getElementById('scaleSelect');
+<!-- View: Active Chat -->
+<main id="chat-view">
+  <div class="chat-top">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="icon-btn" onclick="switchTab('chats')">←</button>
+      <div>
+        <div style="font-weight:700;" id="chat-peer-name">Peer</div>
+        <div class="small">
+          <span id="chat-peer-status">Offline</span>
+          <span class="badge" id="p2p-badge">Relay</span>
+        </div>
+      </div>
+    </div>
+    <div class="chat-actions">
+      <button class="icon-btn" title="Voice Call" onclick="startCall(false)">📞</button>
+      <button class="icon-btn" title="Video Call" onclick="startCall(true)">🎥</button>
+      <button class="icon-btn" title="Send P2P File" onclick="document.getElementById('file-picker').click()">📎</button>
+      <input type="file" id="file-picker" style="display:none" onchange="sendFileP2P(this.files[0])" />
+    </div>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="chat-input-bar">
+    <input id="msg-input" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button class="btn" onclick="sendMessage()">Send</button>
+  </div>
+</main>
 
-    // Build 3-octave visual keyboard (C3 = 48 to B5 = 83)
-    for (let midi = 48; midi <= 83; midi++) {
-      const noteIndex = midi % 12;
-      const isBlack = [1, 3, 6, 8, 10].includes(noteIndex);
-      const key = document.createElement('div');
-      key.className = isBlack ? 'black-key' : 'white-key';
-      key.dataset.midi = midi;
-      key.textContent = NOTE_NAMES[noteIndex];
-      pianoEl.appendChild(key);
+<!-- Video/Voice Call Overlay -->
+<div id="call-overlay">
+  <video id="remote-video" autoplay playsinline></video>
+  <video id="local-video" autoplay playsinline muted></video>
+  <div style="position:relative; z-index:93; text-align:center; margin-top:20px;">
+    <div id="call-peer-label" style="font-size:20px; font-weight:700;">Calling...</div>
+    <div id="call-state-label" class="small">Connecting P2P...</div>
+  </div>
+  <div class="call-controls">
+    <button class="btn secondary" onclick="toggleMute()">Mute</button>
+    <button class="btn danger" onclick="endCall()">End Call</button>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav id="bottom-nav">
+  <button id="tab-chats" class="active" onclick="switchTab('chats')">Chats</button>
+  <button id="tab-discover" onclick="switchTab('discover')">Discover</button>
+</nav>
+
+<!-- Firebase Modular SDK (Compat via CDN for simple single-file WebView) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getDatabase, ref, set, get, push, onValue, onChildAdded, remove, onDisconnect, update
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCm9MwkXtDAT2CUDGrrMIwEUOwwj3DJ6A0",
+    authDomain: "web-rtc-4482c.firebaseapp.com",
+    databaseURL: "https://web-rtc-4482c-default-rtdb.firebaseio.com",
+    projectId: "web-rtc-4482c",
+    storageBucket: "web-rtc-4482c.firebasestorage.app",
+    messagingSenderId: "105275895768",
+    appId: "1:105275895768:web:305740d12e262d57a5ccad",
+    measurementId: "G-9DYKGT2MEJ"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // ---------- Local Phone Storage ("The Bin") via IndexedDB ----------
+  let idb;
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("P2PConnectBin", 1);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains("messages")) {
+          const store = d.createObjectStore("messages", { keyPath: "id" });
+          store.createIndex("peer", "peer", { unique: false });
+        }
+        if (!d.objectStoreNames.contains("contacts")) {
+          d.createObjectStore("contacts", { keyPath: "number" });
+        }
+      };
+      req.onsuccess = () => { idb = req.result; resolve(idb); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function saveMsgLocal(msg) {
+    return new Promise((res) => {
+      const tx = idb.transaction("messages", "readwrite");
+      tx.objectStore("messages").put(msg);
+      tx.oncomplete = () => res();
+    });
+  }
+
+  function getMsgsLocal(peer) {
+    return new Promise((res) => {
+      const tx = idb.transaction("messages", "readonly");
+      const idx = tx.objectStore("messages").index("peer");
+      const req = idx.getAll(peer);
+      req.onsuccess = () => res((req.result || []).sort((a, b) => a.ts - b.ts));
+    });
+  }
+
+  function saveContactLocal(contact) {
+    return new Promise((res) => {
+      const tx = idb.transaction("contacts", "readwrite");
+      tx.objectStore("contacts").put(contact);
+      tx.oncomplete = () => res();
+    });
+  }
+
+  function getContactsLocal() {
+    return new Promise((res) => {
+      const tx = idb.transaction("contacts", "readonly");
+      const req = tx.objectStore("contacts").getAll();
+      req.onsuccess = () => res(req.result || []);
+    });
+  }
+
+  // ---------- App State ----------
+  let me = JSON.parse(localStorage.getItem("p2p_me") || "null");
+  let deviceId = localStorage.getItem("p2p_device_id");
+  if (!deviceId) {
+    deviceId = "dev_" + Math.random().toString(36).slice(2, 12) + Date.now();
+    localStorage.setItem("p2p_device_id", deviceId);
+  }
+  let allUsers = {};
+  let activePeer = null;
+
+  // WebRTC State
+  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  let pc = null;
+  let dataChannel = null;
+  let localStream = null;
+  let incomingFile = { meta: null, chunks: [], received: 0 };
+
+  // ---------- Init ----------
+  await openDB();
+  if (me && me.number && me.name) {
+    document.getElementById("auth-screen").style.display = "none";
+    startSession();
+  }
+
+  window.openAuthReset = () => {
+    document.getElementById("auth-screen").style.display = "flex";
+    if (me) {
+      document.getElementById("input-name").value = me.name;
+      document.getElementById("input-number").value = me.number;
+    }
+  };
+
+  window.signIn = async () => {
+    const name = document.getElementById("input-name").value.trim();
+    const number = document.getElementById("input-number").value.replace(/\D/g, "");
+    const errEl = document.getElementById("auth-error");
+    if (!name) return errEl.textContent = "Please enter your name.";
+    if (number.length !== 10) return errEl.textContent = "Enter exactly 10 digits.";
+
+    errEl.textContent = "Checking number...";
+    const userRef = ref(db, `users/${number}`);
+    const snap = await get(userRef);
+
+    if (snap.exists() && snap.val().deviceId !== deviceId) {
+      errEl.textContent = "This 10-digit number is already taken by another device. Please pick a different one.";
+      return;
     }
 
-    function updateScaleHighlight() {
-      const root = parseInt(rootSelect.value, 10);
-      const intervals = SCALES[scaleSelect.value];
-      currentScaleNotes = new Set(intervals.map(i => (root + i) % 12));
+    const claimedAt = snap.exists() ? (snap.val().claimedAt || Date.now()) : Date.now();
+    me = { name, number, claimedAt, deviceId };
+    localStorage.setItem("p2p_me", JSON.stringify(me));
 
-      document.querySelectorAll('#piano div').forEach(key => {
-        const midi = parseInt(key.dataset.midi, 10);
-        const pitchClass = midi % 12;
-        key.classList.remove('in-scale', 'root-note');
-        if (pitchClass === root) {
-          key.classList.add('root-note');
-        } else if (currentScaleNotes.has(pitchClass)) {
-          key.classList.add('in-scale');
+    await set(userRef, { name, number, online: true, lastSeen: Date.now(), claimedAt, deviceId });
+    document.getElementById("auth-screen").style.display = "none";
+    startSession();
+  };
+
+  function startSession() {
+    document.getElementById("header-me").textContent = `${me.name} · ${me.number}`;
+    const myRef = ref(db, `users/${me.number}`);
+
+    // Mark online & auto-offline on disconnect
+    update(myRef, { online: true, lastSeen: Date.now() });
+    onDisconnect(myRef).update({ online: false, lastSeen: Date.now() });
+
+    // Collision Watch: If another device took this number later/earlier, alert the newer claimant
+    onValue(myRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+      if (data.deviceId && data.deviceId !== deviceId) {
+        if ((me.claimedAt || 0) >= (data.claimedAt || 0)) {
+          alert("Something went wrong with this number — another user already owns it. Please choose a new 10-digit number.");
+          window.openAuthReset();
         }
+      }
+    });
+
+    // Listen to directory for Discover & online status
+    onValue(ref(db, "users"), (snap) => {
+      allUsers = snap.val() || {};
+      renderDiscover();
+      renderChats();
+      if (activePeer) updatePeerHeader();
+    });
+
+    // EPHEMERAL MAILBOX: Save to phone immediately, then DELETE from Firebase
+    onChildAdded(ref(db, `mailbox/${me.number}`), async (snap) => {
+      const msg = snap.val();
+      if (!msg) return;
+      await saveMsgLocal({
+        id: snap.key,
+        peer: msg.from,
+        from: msg.from,
+        text: msg.text,
+        ts: msg.ts || Date.now(),
+        via: "relay"
       });
+      await saveContactLocal({ number: msg.from, name: allUsers[msg.from]?.name || msg.from });
+      // ERASE IMMEDIATELY from Firebase
+      await remove(ref(db, `mailbox/${me.number}/${snap.key}`));
+
+      if (activePeer === msg.from) renderMessages();
+      renderChats();
+    });
+
+    // EPHEMERAL WEBRTC SIGNALING: Consume & DELETE immediately
+    onChildAdded(ref(db, `signals/${me.number}`), async (snap) => {
+      const sig = snap.val();
+      await remove(ref(db, `signals/${me.number}/${snap.key}`));
+      if (!sig) return;
+      await handleSignal(sig);
+    });
+
+    renderChats();
+  }
+
+  // ---------- UI Navigation ----------
+  window.switchTab = (tab) => {
+    document.querySelectorAll("main").forEach(m => m.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById("bottom-nav").style.display = tab === "chat" ? "none" : "flex";
+
+    if (tab === "chats") {
+      activePeer = null;
+      document.getElementById("view-chats").classList.add("active");
+      document.getElementById("tab-chats").classList.add("active");
+      document.getElementById("header-title").textContent = "Chats";
+      renderChats();
+    } else if (tab === "discover") {
+      activePeer = null;
+      document.getElementById("view-discover").classList.add("active");
+      document.getElementById("tab-discover").classList.add("active");
+      document.getElementById("header-title").textContent = "Discover";
+      renderDiscover();
+    } else if (tab === "chat") {
+      document.getElementById("chat-view").classList.add("active");
     }
+  };
 
-    rootSelect.onchange = updateScaleHighlight;
-    scaleSelect.onchange = updateScaleHighlight;
-    updateScaleHighlight();
+  window.renderChats = async () => {
+    const list = document.getElementById("chats-list");
+    const contacts = await getContactsLocal();
+    if (!contacts.length) {
+      list.innerHTML = `<div class="small" style="text-align:center; padding:30px;">No chats yet. Open <b>Discover</b> to find someone.</div>`;
+      return;
+    }
+    list.innerHTML = contacts.map(c => {
+      const u = allUsers[c.number];
+      const online = u?.online;
+      return `
+        <div class="user-card" onclick="openChat('${c.number}', '${(u?.name || c.name).replace(/'/g, "")}')">
+          <div class="user-info">
+            <div class="avatar">${(u?.name || c.name)[0].toUpperCase()}</div>
+            <div>
+              <div style="font-weight:600;">${u?.name || c.name}</div>
+              <div class="small"><span class="dot ${online ? 'online' : ''}"></span>${c.number} · ${online ? 'Online' : 'Offline'}</div>
+            </div>
+          </div>
+          <span class="small">Open →</span>
+        </div>`;
+    }).join("");
+  };
 
-    // Connect Web MIDI
-    document.getElementById('connectBtn').onclick = async () => {
-      try {
-        const access = await navigator.requestMIDIAccess();
-        let connectedName = '';
+  window.renderDiscover = () => {
+    const q = (document.getElementById("search-input").value || "").toLowerCase();
+    const list = document.getElementById("discover-list");
+    const entries = Object.values(allUsers).filter(u =>
+      u.number !== me?.number &&
+      (u.number.includes(q) || (u.name || "").toLowerCase().includes(q))
+    );
+    if (!entries.length) {
+      list.innerHTML = `<div class="small" style="text-align:center; padding:30px;">No matching users found.</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(u => `
+      <div class="user-card" onclick="openChat('${u.number}', '${(u.name || u.number).replace(/'/g, "")}')">
+        <div class="user-info">
+          <div class="avatar">${(u.name || "?")[0].toUpperCase()}</div>
+          <div>
+            <div style="font-weight:600;">${u.name}</div>
+            <div class="small"><span class="dot ${u.online ? 'online' : ''}"></span>${u.number} · ${u.online ? 'Online' : 'Offline'}</div>
+          </div>
+        </div>
+        <button class="btn secondary" style="padding:8px 12px; font-size:13px;">${u.online ? 'Connect' : 'Message'}</button>
+      </div>`).join("");
+  };
 
-        for (const input of access.inputs.values()) {
-          connectedName = input.name;
-          input.onmidimessage = handleMidiMessage;
-        }
-        for (const output of access.outputs.values()) {
-          midiOutput = output; // Used to send notes back to PSR-E373 speakers
-        }
+  window.openChat = async (number, name) => {
+    activePeer = number;
+    await saveContactLocal({ number, name });
+    document.getElementById("chat-peer-name").textContent = name;
+    updatePeerHeader();
+    switchTab("chat");
+    await renderMessages();
 
-        statusEl.textContent = connectedName
-          ? `Connected to ${connectedName}`
-          : 'No MIDI device detected. Make sure your PSR-E373 is turned on.';
-      } catch (err) {
-        statusEl.textContent = 'MIDI Error: ' + err.message;
-      }
+    // Auto-attempt direct P2P data channel if peer is online
+    if (allUsers[number]?.online && (!dataChannel || dataChannel.readyState !== "open")) {
+      initPeerConnection(number, true, false, false);
+    }
+  };
+
+  function updatePeerHeader() {
+    const u = allUsers[activePeer];
+    document.getElementById("chat-peer-status").textContent = u?.online ? "Online" : "Offline";
+    const badge = document.getElementById("p2p-badge");
+    if (dataChannel && dataChannel.readyState === "open") {
+      badge.textContent = "P2P Direct";
+      badge.classList.add("p2p");
+    } else {
+      badge.textContent = "Relay";
+      badge.classList.remove("p2p");
+    }
+  }
+
+  async function renderMessages() {
+    const box = document.getElementById("messages");
+    const msgs = await getMsgsLocal(activePeer);
+    box.innerHTML = msgs.map(m => `
+      <div class="msg ${m.from === me.number ? 'me' : 'them'}">
+        <div>${m.text}</div>
+        <div class="meta">${m.via === 'p2p' ? 'P2P' : 'Ephemeral'} · ${new Date(m.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+      </div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // ---------- Messaging (P2P first, Firebase Ephemeral Fallback) ----------
+  window.sendMessage = async () => {
+    const input = document.getElementById("msg-input");
+    const text = input.value.trim();
+    if (!text || !activePeer) return;
+    input.value = "";
+
+    const msgId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const payload = { id: msgId, from: me.number, text, ts: Date.now() };
+
+    if (dataChannel && dataChannel.readyState === "open") {
+      // Send directly phone-to-phone (ZERO Firebase usage)
+      dataChannel.send(JSON.stringify({ type: "chat", payload }));
+      await saveMsgLocal({ ...payload, peer: activePeer, via: "p2p" });
+    } else {
+      // Store temporarily in Firebase until peer picks it up and deletes it
+      await set(ref(db, `mailbox/${activePeer}/${msgId}`), payload);
+      await saveMsgLocal({ ...payload, peer: activePeer, via: "relay" });
+    }
+    await renderMessages();
+  };
+
+  // ---------- WebRTC Signaling & P2P DataChannel ----------
+  function sendSignal(to, data) {
+    return push(ref(db, `signals/${to}`), { from: me.number, ...data });
+  }
+
+  async function initPeerConnection(peerNumber, createOffer, withAudio, withVideo) {
+    if (pc) { try { pc.close(); } catch(e){} }
+    pc = new RTCPeerConnection(rtcConfig);
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate) sendSignal(peerNumber, { type: "ice", candidate: e.candidate.toJSON() });
     };
 
-    function handleMidiMessage(event) {
-      const [status, note, velocity] = event.data;
-      const keyEl = document.querySelector(`[data-midi="${note}"]`);
-
-      if (status === 144 && velocity > 0) {
-        const inScale = currentScaleNotes.has(note % 12);
-        if (keyEl) keyEl.classList.add(inScale ? 'active' : 'wrong');
-
-        // Check Ear Trainer if active
-        if (challengePhrase.length > 0) {
-          if (note === challengePhrase[userStep]) {
-            userStep++;
-            feedbackEl.textContent = `Good! (${userStep}/${challengePhrase.length})`;
-            if (userStep === challengePhrase.length) {
-              feedbackEl.textContent = 'Nailed it! Click "Play Ear Challenge" for another.';
-              challengePhrase = [];
-            }
-          } else {
-            feedbackEl.textContent = 'Not quite—try again or click "Repeat Phrase".';
-            userStep = 0;
-          }
-        }
-      } else if (status === 128 || (status === 144 && velocity === 0)) {
-        if (keyEl) keyEl.classList.remove('active', 'wrong');
-      }
-    }
-
-    // Play a MIDI note out through the Yamaha PSR-E373 speakers
-    function playNoteOnYamaha(midiNote, delayMs, durationMs = 400) {
-      if (!midiOutput) return;
-      setTimeout(() => {
-        midiOutput.send([0x90, midiNote, 95]); // Note On
-        setTimeout(() => midiOutput.send([0x80, midiNote, 0]), durationMs); // Note Off
-      }, delayMs);
-    }
-
-    function playCurrentPhrase() {
-      if (!midiOutput) {
-        feedbackEl.textContent = 'Connect your Yamaha first so the phrase plays through its speakers!';
-        return;
-      }
-      userStep = 0;
-      feedbackEl.textContent = 'Listen and play it back by ear...';
-      challengePhrase.forEach((note, idx) => playNoteOnYamaha(note, idx * 550));
-    }
-
-    document.getElementById('earBtn').onclick = () => {
-      const root = parseInt(rootSelect.value, 10);
-      const intervals = SCALES[scaleSelect.value];
-      const baseOctave = 60 + root; // Middle C4 range
-      const scaleMidiNotes = intervals.map(i => baseOctave + i);
-
-      // Generate a 4-note phrase starting on the root note
-      challengePhrase = [baseOctave];
-      for (let i = 0; i < 3; i++) {
-        const randNote = scaleMidiNotes[Math.floor(Math.random() * scaleMidiNotes.length)];
-        challengePhrase.push(randNote);
-      }
-      document.getElementById('repeatBtn').disabled = false;
-      playCurrentPhrase();
+    pc.ontrack = (e) => {
+      document.getElementById("remote-video").srcObject = e.streams[0];
+      document.getElementById("call-state-label").textContent = "Connected (P2P)";
     };
 
+    pc.ondatachannel = (e) => setupDataChannel(e.channel);
+
+    if (withAudio || withVideo) {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      document.getElementById("local-video").srcObject = localStream;
+      document.getElementById("call-overlay").classList.add("active");
+      document.getElementById("call-peer-label").textContent = allUsers[peerNumber]?.name || peerNumber;
+    }
+
+    if (createOffer) {
+      const ch = pc.createDataChannel("p2p");
+      setupDataChannel(ch);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await sendSignal(peerNumber, { type: "offer", sdp: offer.sdp, isCall: (withAudio || withVideo), withVideo });
+    }
+  }
+
+  function setupDataChannel(ch) {
+    dataChannel = ch;
+    ch.binaryType = "arraybuffer";
+    ch.onopen = () => updatePeerHeader();
+    ch.onclose = () => updatePeerHeader();
+    ch.onmessage = async (e) => {
+      if (typeof e.data === "string") {
+        const msg = JSON.parse(e.data);
+        if (msg.type === "chat") {
+          await saveMsgLocal({ ...msg.payload, peer: msg.payload.from, via: "p2p" });
+          if (activePeer === msg.payload.from) renderMessages();
+          renderChats();
+        } else if (msg.type === "file-meta") {
+          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
+        }
+      } else {
+        // Binary file chunk received directly P2P
+        incomingFile.chunks.push(e.data);
+        incomingFile.received += e.data.byteLength;
+        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
+          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = incomingFile.meta.name; a.click();
+          await saveMsgLocal({
+            id: "f_" + Date.now(), peer: activePeer, from: activePeer,
+            text: `Received file: ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p"
+          });
+          renderMessages();
+          incomingFile = { meta: null, chunks: [], received: 0 };
+        }
+      }
+    };
+  }
+
+  async function handleSignal(sig) {
+    const from = sig.from;
+    if (sig.type === "offer") {
+      if (sig.isCall) {
+        const accept = confirm(`Incoming ${sig.withVideo ? 'video' : 'voice'} call from ${allUsers[from]?.name || from}. Answer?`);
+        if (!accept) return;
+        activePeer = from;
+        await initPeerConnection(from, false, true, sig.withVideo);
+      } else {
+        if (!pc) await initPeerConnection(from, false, false, false);
+      }
+      await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      await sendSignal(from, { type: "answer", sdp: ans.sdp });
+    } else if (sig.type === "answer" && pc) {
+      await pc.setRemoteDescription({ type: "answer", sdp: sig.sdp });
+    } else if (sig.type === "ice" && pc && sig.candidate) {
+      try { await pc.addIceCandidate(sig.candidate); } catch(e) {}
+    } else if (sig.type === "hangup") {
+      cleanupCall();
+    }
+  }
+
+  // ---------- Calls & P2P File Transfer ----------
+  window.startCall = async (withVideo) => {
+    if (!activePeer) return;
+    await initPeerConnection(activePeer, true, true, withVideo);
+  };
+
+  window.toggleMute = () => {
+    if (!localStream) return;
+    localStream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
+  };
+
+  window.endCall = () => {
+    if (activePeer) sendSignal(activePeer, { type: "hangup" });
+    cleanupCall();
+  };
+
+  function cleanupCall() {
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    document.getElementById("call-overlay").classList.remove("active");
+    document.getElementById("remote-video").srcObject = null;
+    document.getElementById("local-video").srcObject = null;
+  }
+
+  window.sendFileP2P = async (file) => {
+    if (!file || !activePeer) return;
+    if (!dataChannel || dataChannel.readyState !== "open") {
+      alert("Connect P2P with an online user first to send files directly.");
+      return;
+    }
+    dataChannel.send(JSON.stringify({
+      type: "file-meta",
+      meta: { name: file.name, size: file.size, type: file.type }
+    }));
+    const chunkSize = 16384;
+    let offset = 0;
+    while (offset < file.size) {
+      const slice = await file.slice(offset, offset + chunkSize).arrayBuffer();
+      dataChannel.send(slice);
+      offset += chunkSize;
+    }
+    await saveMsgLocal({
+      id: "f_" + Date.now(), peer: activePeer, from: me.number,
+      text: `Sent file (P2P): ${file.name}`, ts: Date.now(), via: "p2p"
+    });
+    renderMessages();
+  };
+</script>
+</body>
+</html>
