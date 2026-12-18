@@ -21,6 +21,18 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: "true"
+          log-accepted-android-sdk-licenses: "false"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+
+      - name: Accept any remaining Android SDK licenses
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+          mkdir -p "$SDK_DIR/licenses"
+          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses > /dev/null || true
+          ls -la "$SDK_DIR/licenses"
 
       - name: Scaffold Android WebView wrapper
         run: |
