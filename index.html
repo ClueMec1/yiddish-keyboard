@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>P2P Connect</title>
+<title>P2P Phone</title>
 <style>
   :root {
-    --bg: #0d0d12;
-    --card: #16161f;
-    --card-2: #1f1f2b;
+    --bg: #0b0b10;
+    --card: #15151e;
+    --card-2: #1f1f2c;
     --text: #f5f5f7;
-    --muted: #8e8e9e;
+    --muted: #8c8c9e;
     --grad: linear-gradient(135deg, #ff7a18 0%, #ff2e86 100%);
     --green: #22c55e;
     --red: #ef4444;
@@ -23,34 +23,34 @@
     height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
   }
   .btn {
-    background: var(--grad); color: #fff; border: none; border-radius: 12px;
-    padding: 12px 18px; font-weight: 600; font-size: 15px; cursor: pointer;
-    transition: opacity .15s;
+    background: var(--grad); color: #fff; border: none; border-radius: 14px;
+    padding: 12px 18px; font-weight: 700; font-size: 15px; cursor: pointer;
+    transition: transform .08s, opacity .15s;
   }
-  .btn:active { opacity: .8; }
+  .btn:active { transform: scale(.97); opacity: .88; }
   .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
   .btn.danger { background: var(--red); }
-  input, select {
+  input, textarea {
     width: 100%; background: var(--card-2); color: var(--text);
     border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
-    font-size: 15px; outline: none;
+    font-size: 15px; outline: none; font-family: inherit;
   }
-  input:focus { border-color: #ff5555; }
+  input:focus, textarea:focus { border-color: #ff4b6e; }
 
-  /* Auth / Sign-in Screen */
+  /* Auth Screen */
   #auth-screen {
-    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    position: fixed; inset: 0; background: var(--bg); z-index: 200;
     display: flex; flex-direction: column; justify-content: center; padding: 24px;
   }
   .auth-card {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 20px; padding: 28px 22px; max-width: 400px; width: 100%; margin: auto;
+    border-radius: 24px; padding: 28px 22px; max-width: 400px; width: 100%; margin: auto;
   }
   .logo {
-    font-size: 26px; font-weight: 800; background: var(--grad);
+    font-size: 28px; font-weight: 800; background: var(--grad);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
   }
-  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.45; }
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 
@@ -59,14 +59,64 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
   }
-  header .title { font-weight: 700; font-size: 17px; }
+  header .title { font-weight: 800; font-size: 18px; }
   header .me { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 10px; font-size: 13px; cursor: pointer;
+  }
 
-  /* Main Views */
+  /* Views */
   main { flex: 1; overflow-y: auto; padding: 14px; display: none; }
   main.active { display: block; }
 
-  /* Lists */
+  /* Keypad View */
+  #view-keypad.active {
+    display: flex; flex-direction: column; justify-content: space-between; padding: 16px 22px 12px;
+  }
+  .dial-display-wrap {
+    text-align: center; padding: 10px 0 6px; min-height: 76px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  #dial-display {
+    font-size: 32px; font-weight: 700; letter-spacing: 2px; min-height: 40px;
+  }
+  #dial-match { font-size: 13px; color: var(--green); min-height: 18px; margin-top: 2px; }
+  .keypad-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    max-width: 340px; width: 100%; margin: 0 auto;
+  }
+  .key {
+    background: var(--card); border: 1px solid var(--border); border-radius: 50%;
+    aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none; max-height: 78px; width: 78px; margin: 0 auto;
+    transition: background .1s, transform .08s;
+  }
+  .key:active { background: var(--card-2); transform: scale(.94); }
+  .key .num { font-size: 26px; font-weight: 600; line-height: 1; }
+  .key .letters { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; margin-top: 3px; }
+  .dial-actions {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center;
+    max-width: 320px; width: 100%; margin: 16px auto 6px; gap: 12px;
+  }
+  .call-fab {
+    width: 68px; height: 68px; border-radius: 50%; background: var(--green);
+    color: #fff; border: none; font-size: 28px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto; cursor: pointer; box-shadow: 0 6px 20px rgba(34,197,94,.35);
+  }
+  .call-fab:active { transform: scale(.94); }
+  .sub-fab {
+    width: 48px; height: 48px; border-radius: 50%; background: var(--card-2);
+    border: 1px solid var(--border); color: var(--text); font-size: 18px;
+    margin: 0 auto; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Cards & Lists */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+  }
   .user-card {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--card); border: 1px solid var(--border);
@@ -74,30 +124,29 @@
   }
   .user-info { display: flex; align-items: center; gap: 12px; }
   .avatar {
-    width: 40px; height: 40px; border-radius: 50%; background: var(--grad);
-    display: flex; align-items: center; justify-content: center; font-weight: 700;
+    width: 42px; height: 42px; border-radius: 50%; background: var(--grad);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
   }
   .dot {
-    width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px;
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px;
     background: var(--muted);
   }
   .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .small { font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px;
+    background: var(--card-2); color: var(--muted); margin-left: 6px;
+  }
+  .badge.p2p { background: rgba(34,197,94,.18); color: var(--green); }
 
   /* Chat View */
-  #chat-view {
-    display: none; flex-direction: column; height: 100%; padding: 0;
-  }
+  #chat-view { display: none; flex-direction: column; height: 100%; padding: 0; }
   #chat-view.active { display: flex; }
   .chat-top {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
   }
-  .chat-actions { display: flex; gap: 8px; }
-  .icon-btn {
-    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 10px; font-size: 14px; cursor: pointer;
-  }
+  .chat-actions { display: flex; gap: 6px; }
   .messages {
     flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
   }
@@ -107,50 +156,53 @@
   }
   .msg.me { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
   .msg.them { align-self: flex-start; background: var(--card-2); border-bottom-left-radius: 4px; }
-  .msg .meta { font-size: 10px; opacity: .7; margin-top: 4px; text-align: right; }
+  .msg .meta { font-size: 10px; opacity: .72; margin-top: 4px; text-align: right; }
   .chat-input-bar {
     display: flex; gap: 8px; padding: 10px 12px; background: var(--card);
     border-top: 1px solid var(--border); align-items: center;
   }
 
-  /* Video Overlay */
+  /* Incoming / Active Call Overlay */
   #call-overlay {
-    display: none; position: fixed; inset: 0; background: #000; z-index: 90;
-    flex-direction: column; justify-content: space-between; padding: 20px;
+    display: none; position: fixed; inset: 0; background: #07070b; z-index: 150;
+    flex-direction: column; justify-content: space-between; padding: 24px 20px;
   }
   #call-overlay.active { display: flex; }
-  #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
   #local-video {
-    position: absolute; top: 18px; right: 18px; width: 110px; height: 150px;
-    border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,0.4); z-index: 92;
+    position: absolute; top: 20px; right: 16px; width: 105px; height: 145px;
+    border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,.35); z-index: 152;
   }
+  .call-info { position: relative; z-index: 153; text-align: center; margin-top: 32px; }
   .call-controls {
-    position: relative; z-index: 93; display: flex; justify-content: center; gap: 18px; margin-top: auto;
+    position: relative; z-index: 153; display: flex; justify-content: center; gap: 16px; margin-bottom: 18px;
+  }
+  .call-pill {
+    padding: 14px 22px; border-radius: 99px; border: none; font-weight: 700; font-size: 15px; cursor: pointer;
+    color: #fff;
   }
 
   /* Bottom Nav */
   nav {
-    display: flex; background: var(--card); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card);
+    border-top: 1px solid var(--border);
   }
   nav button {
-    flex: 1; background: none; border: none; color: var(--muted);
-    padding: 12px 0; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: none; border: none; color: var(--muted);
+    padding: 10px 2px 12px; font-size: 11px; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
   }
-  nav button.active { color: #ff5a5f; }
-  .badge {
-    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px;
-    background: var(--card-2); color: var(--muted); margin-left: 6px;
-  }
-  .badge.p2p { background: rgba(34,197,94,0.18); color: var(--green); }
+  nav button .ico { font-size: 18px; }
+  nav button.active { color: #ff4b6e; }
 </style>
 </head>
 <body>
 
-<!-- Sign In / Claim 10-Digit Number -->
+<!-- Sign In -->
 <div id="auth-screen">
   <div class="auth-card">
-    <div class="logo">P2P Connect</div>
-    <div class="sub">Pick a 10-digit ID number and your name. All chats & history stay on your phone.</div>
+    <div class="logo">P2P Phone</div>
+    <div class="sub">Your Wi-Fi-only family phone. Pick a display name and a 10-digit virtual number. All contacts, chats, greetings, and voicemails stay locally on this phone.</div>
     <div class="field">
       <label>Display Name</label>
       <input id="input-name" type="text" placeholder="e.g. Michael" maxlength="24" />
@@ -160,33 +212,89 @@
       <input id="input-number" type="tel" placeholder="5551234567" maxlength="10" />
     </div>
     <div id="auth-error" style="color:var(--red); font-size:13px; margin-bottom:10px;"></div>
-    <button class="btn" style="width:100%" onclick="signIn()">Continue</button>
+    <button class="btn" style="width:100%" onclick="signIn()">Activate Phone</button>
   </div>
 </div>
 
 <!-- Header -->
 <header>
   <div>
-    <div class="title" id="header-title">Chats</div>
+    <div class="title" id="header-title">Keypad</div>
     <div class="me" id="header-me">Not signed in</div>
   </div>
-  <button class="icon-btn" onclick="openAuthReset()">Change ID</button>
+  <div class="header-actions">
+    <button class="icon-btn" title="Set Default Phone" onclick="requestDefaultDialer()">📞 Default</button>
+    <button class="icon-btn" onclick="openAuthReset()">ID</button>
+  </div>
 </header>
 
-<!-- View: Chats (Local Contacts) -->
-<main id="view-chats" class="active">
-  <div id="chats-list"></div>
+<!-- Tab 1: Keypad -->
+<main id="view-keypad" class="active">
+  <div class="dial-display-wrap">
+    <div id="dial-display"></div>
+    <div id="dial-match"></div>
+  </div>
+
+  <div class="keypad-grid" id="keypad-grid"></div>
+
+  <div class="dial-actions">
+    <button class="sub-fab" title="Video Call" onclick="dialNumber(true)">🎥</button>
+    <button class="call-fab" title="Voice Call" onclick="dialNumber(false)">📞</button>
+    <button class="sub-fab" title="Backspace" onclick="dialBackspace()">⌫</button>
+  </div>
 </main>
 
-<!-- View: Discover & Search -->
-<main id="view-discover">
-  <div class="field">
-    <input id="search-input" type="text" placeholder="Search by 10-digit number or name..." oninput="renderDiscover()" />
+<!-- Tab 2: Recents -->
+<main id="view-recents">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <span class="small">Local call log on this device</span>
+    <button class="icon-btn" onclick="clearRecents()">Clear</button>
   </div>
+  <div id="recents-list"></div>
+</main>
+
+<!-- Tab 3: Contacts & Discover -->
+<main id="view-contacts">
+  <div class="field">
+    <input id="search-input" type="text" placeholder="Search 10-digit number or name..." oninput="renderContacts()" />
+  </div>
+  <div class="small" style="margin:6px 0 8px;">Saved on Phone</div>
+  <div id="saved-contacts-list"></div>
+  <div class="small" style="margin:14px 0 8px;">Discover Directory (Online / Offline)</div>
   <div id="discover-list"></div>
 </main>
 
-<!-- View: Active Chat -->
+<!-- Tab 4: Chats -->
+<main id="view-chats">
+  <div id="chats-list"></div>
+</main>
+
+<!-- Tab 5: Answering Machine & Voicemail -->
+<main id="view-voicemail">
+  <div class="card">
+    <div style="font-weight:700; margin-bottom:4px;">Answering Machine (WebRTC Auto-Answer)</div>
+    <div class="small" style="margin-bottom:12px;">If you don't answer within the timeout, this phone auto-answers and streams your local greeting over WebRTC, then records the caller's voicemail locally.</div>
+    <div class="field" style="display:flex; align-items:center; justify-content:space-between;">
+      <label style="margin:0;">Enable Auto-Answer Greeting</label>
+      <input id="am-enabled" type="checkbox" style="width:auto;" onchange="saveAMSettings()" />
+    </div>
+    <div class="field">
+      <label>Ring timeout before answering (seconds)</label>
+      <input id="am-timeout" type="number" min="5" max="60" value="15" onchange="saveAMSettings()" />
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn secondary" id="btn-rec-greeting" onclick="toggleRecordGreeting()">● Record Greeting</button>
+      <button class="btn secondary" onclick="playGreetingPreview()">▶ Play</button>
+      <button class="btn secondary" onclick="deleteGreeting()">Delete</button>
+    </div>
+    <div id="greeting-status" class="small" style="margin-top:8px;">No custom greeting saved.</div>
+  </div>
+
+  <div class="small" style="margin:8px 0;">Saved Voicemails (Local Bin)</div>
+  <div id="voicemail-list"></div>
+</main>
+
+<!-- Active Chat View -->
 <main id="chat-view">
   <div class="chat-top">
     <div style="display:flex; align-items:center; gap:10px;">
@@ -200,40 +308,47 @@
       </div>
     </div>
     <div class="chat-actions">
-      <button class="icon-btn" title="Voice Call" onclick="startCall(false)">📞</button>
-      <button class="icon-btn" title="Video Call" onclick="startCall(true)">🎥</button>
-      <button class="icon-btn" title="Send P2P File" onclick="document.getElementById('file-picker').click()">📎</button>
+      <button class="icon-btn" onclick="startCall(false)">📞</button>
+      <button class="icon-btn" onclick="startCall(true)">🎥</button>
+      <button class="icon-btn" onclick="document.getElementById('file-picker').click()">📎</button>
       <input type="file" id="file-picker" style="display:none" onchange="sendFileP2P(this.files[0])" />
     </div>
   </div>
   <div class="messages" id="messages"></div>
   <div class="chat-input-bar">
-    <input id="msg-input" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <input id="msg-input" type="text" placeholder="Message..." onkeydown="if(event.key==='Enter') sendMessage()" />
     <button class="btn" onclick="sendMessage()">Send</button>
   </div>
 </main>
 
-<!-- Video/Voice Call Overlay -->
+<!-- Incoming / Active Call Overlay -->
 <div id="call-overlay">
   <video id="remote-video" autoplay playsinline></video>
   <video id="local-video" autoplay playsinline muted></video>
-  <div style="position:relative; z-index:93; text-align:center; margin-top:20px;">
-    <div id="call-peer-label" style="font-size:20px; font-weight:700;">Calling...</div>
-    <div id="call-state-label" class="small">Connecting P2P...</div>
+  <div class="call-info">
+    <div id="call-peer-label" style="font-size:26px; font-weight:800;">Calling...</div>
+    <div id="call-state-label" class="small" style="font-size:14px; margin-top:6px;">Connecting P2P...</div>
   </div>
-  <div class="call-controls">
-    <button class="btn secondary" onclick="toggleMute()">Mute</button>
-    <button class="btn danger" onclick="endCall()">End Call</button>
+  <div class="call-controls" id="call-controls-active">
+    <button class="call-pill" style="background:var(--card-2);" onclick="toggleMute()">Mute</button>
+    <button class="call-pill" style="background:var(--red);" onclick="endCall()">End</button>
+  </div>
+  <div class="call-controls" id="call-controls-incoming" style="display:none;">
+    <button class="call-pill" style="background:var(--green);" onclick="acceptIncomingCall()">Answer</button>
+    <button class="call-pill" style="background:var(--card-2);" onclick="sendToAnsweringMachine()">Voicemail</button>
+    <button class="call-pill" style="background:var(--red);" onclick="declineIncomingCall()">Decline</button>
   </div>
 </div>
 
-<!-- Bottom Navigation -->
+<!-- Bottom Nav -->
 <nav id="bottom-nav">
-  <button id="tab-chats" class="active" onclick="switchTab('chats')">Chats</button>
-  <button id="tab-discover" onclick="switchTab('discover')">Discover</button>
+  <button id="tab-keypad" class="active" onclick="switchTab('keypad')"><span class="ico">⌨</span>Keypad</button>
+  <button id="tab-recents" onclick="switchTab('recents')"><span class="ico">🕒</span>Recents</button>
+  <button id="tab-contacts" onclick="switchTab('contacts')"><span class="ico">👤</span>Contacts</button>
+  <button id="tab-chats" onclick="switchTab('chats')"><span class="ico">💬</span>Chats</button>
+  <button id="tab-voicemail" onclick="switchTab('voicemail')"><span class="ico">📼</span>Voicemail</button>
 </nav>
 
-<!-- Firebase Modular SDK (Compat via CDN for simple single-file WebView) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
@@ -254,58 +369,97 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  // ---------- Local Phone Storage ("The Bin") via IndexedDB ----------
+  // ---------- IndexedDB Local Phone Storage ("The Bin") ----------
   let idb;
   function openDB() {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open("P2PConnectBin", 1);
+      const req = indexedDB.open("P2PPhoneBin", 2);
       req.onupgradeneeded = (e) => {
         const d = e.target.result;
         if (!d.objectStoreNames.contains("messages")) {
-          const store = d.createObjectStore("messages", { keyPath: "id" });
-          store.createIndex("peer", "peer", { unique: false });
+          const s = d.createObjectStore("messages", { keyPath: "id" });
+          s.createIndex("peer", "peer", { unique: false });
         }
-        if (!d.objectStoreNames.contains("contacts")) {
-          d.createObjectStore("contacts", { keyPath: "number" });
-        }
+        if (!d.objectStoreNames.contains("contacts")) d.createObjectStore("contacts", { keyPath: "number" });
+        if (!d.objectStoreNames.contains("recents")) d.createObjectStore("recents", { keyPath: "id" });
+        if (!d.objectStoreNames.contains("voicemails")) d.createObjectStore("voicemails", { keyPath: "id" });
+        if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs", { keyPath: "key" });
       };
       req.onsuccess = () => { idb = req.result; resolve(idb); };
       req.onerror = () => reject(req.error);
     });
   }
 
-  function saveMsgLocal(msg) {
-    return new Promise((res) => {
-      const tx = idb.transaction("messages", "readwrite");
-      tx.objectStore("messages").put(msg);
-      tx.oncomplete = () => res();
-    });
-  }
+  const dbPut = (store, val) => new Promise(res => {
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).put(val);
+    tx.oncomplete = () => res();
+  });
+  const dbGet = (store, key) => new Promise(res => {
+    const tx = idb.transaction(store, "readonly");
+    const r = tx.objectStore(store).get(key);
+    r.onsuccess = () => res(r.result);
+  });
+  const dbAll = (store) => new Promise(res => {
+    const tx = idb.transaction(store, "readonly");
+    const r = tx.objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []);
+  });
+  const dbClear = (store) => new Promise(res => {
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).clear();
+    tx.oncomplete = () => res();
+  });
+  const dbDelete = (store, key) => new Promise(res => {
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res();
+  });
+  const getMsgsLocal = (peer) => new Promise(res => {
+    const tx = idb.transaction("messages", "readonly");
+    const r = tx.objectStore("messages").index("peer").getAll(peer);
+    r.onsuccess = () => res((r.result || []).sort((a, b) => a.ts - b.ts));
+  });
 
-  function getMsgsLocal(peer) {
-    return new Promise((res) => {
-      const tx = idb.transaction("messages", "readonly");
-      const idx = tx.objectStore("messages").index("peer");
-      const req = idx.getAll(peer);
-      req.onsuccess = () => res((req.result || []).sort((a, b) => a.ts - b.ts));
-    });
-  }
+  // ---------- Keypad Build ----------
+  const KEYS = [
+    ["1",""], ["2","ABC"], ["3","DEF"],
+    ["4","GHI"], ["5","JKL"], ["6","MNO"],
+    ["7","PQRS"], ["8","TUV"], ["9","WXYZ"],
+    ["*",""], ["0","+"], ["#",""]
+  ];
+  let dialBuffer = "";
+  const keypadGrid = document.getElementById("keypad-grid");
+  keypadGrid.innerHTML = KEYS.map(([n, l]) =>
+    `<div class="key" onclick="dialPress('${n}')"><div class="num">${n}</div><div class="letters">${l}</div></div>`
+  ).join("");
 
-  function saveContactLocal(contact) {
-    return new Promise((res) => {
-      const tx = idb.transaction("contacts", "readwrite");
-      tx.objectStore("contacts").put(contact);
-      tx.oncomplete = () => res();
-    });
+  window.dialPress = (digit) => {
+    if (dialBuffer.length >= 10) return;
+    dialBuffer += digit;
+    updateDialDisplay();
+  };
+  window.dialBackspace = () => {
+    dialBuffer = dialBuffer.slice(0, -1);
+    updateDialDisplay();
+  };
+  function updateDialDisplay() {
+    document.getElementById("dial-display").textContent = dialBuffer;
+    const matchEl = document.getElementById("dial-match");
+    if (dialBuffer.length === 10 && allUsers[dialBuffer]) {
+      const u = allUsers[dialBuffer];
+      matchEl.textContent = `${u.name} · ${u.online ? "Online" : "Offline"}`;
+    } else {
+      matchEl.textContent = "";
+    }
   }
-
-  function getContactsLocal() {
-    return new Promise((res) => {
-      const tx = idb.transaction("contacts", "readonly");
-      const req = tx.objectStore("contacts").getAll();
-      req.onsuccess = () => res(req.result || []);
-    });
-  }
+  window.dialNumber = async (withVideo) => {
+    const num = dialBuffer.replace(/\D/g, "");
+    if (num.length !== 10) return alert("Enter a 10-digit virtual number.");
+    activePeer = num;
+    await dbPut("contacts", { number: num, name: allUsers[num]?.name || num });
+    await startCall(withVideo);
+  };
 
   // ---------- App State ----------
   let me = JSON.parse(localStorage.getItem("p2p_me") || "null");
@@ -317,19 +471,34 @@
   let allUsers = {};
   let activePeer = null;
 
+  // Answering Machine State
+  let amSettings = JSON.parse(localStorage.getItem("p2p_am") || '{"enabled":true,"timeout":15}');
+  let greetingRecorder = null, greetingChunks = [];
+  let ringTimer = null, pendingOffer = null;
+  let vmRecorder = null, vmChunks = [];
+
   // WebRTC State
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-  let pc = null;
-  let dataChannel = null;
-  let localStream = null;
+  let pc = null, dataChannel = null, localStream = null;
   let incomingFile = { meta: null, chunks: [], received: 0 };
 
-  // ---------- Init ----------
   await openDB();
+  document.getElementById("am-enabled").checked = !!amSettings.enabled;
+  document.getElementById("am-timeout").value = amSettings.timeout || 15;
+  updateGreetingStatus();
+
   if (me && me.number && me.name) {
     document.getElementById("auth-screen").style.display = "none";
     startSession();
   }
+
+  window.requestDefaultDialer = () => {
+    if (window.AndroidBridge && window.AndroidBridge.requestDefaultDialer) {
+      window.AndroidBridge.requestDefaultDialer();
+    } else {
+      alert("Install the compiled APK on Android to open the Default Phone App chooser.");
+    }
+  };
 
   window.openAuthReset = () => {
     document.getElementById("auth-screen").style.display = "flex";
@@ -351,14 +520,13 @@
     const snap = await get(userRef);
 
     if (snap.exists() && snap.val().deviceId !== deviceId) {
-      errEl.textContent = "This 10-digit number is already taken by another device. Please pick a different one.";
+      errEl.textContent = "This 10-digit number is already taken. Please pick another.";
       return;
     }
 
     const claimedAt = snap.exists() ? (snap.val().claimedAt || Date.now()) : Date.now();
     me = { name, number, claimedAt, deviceId };
     localStorage.setItem("p2p_me", JSON.stringify(me));
-
     await set(userRef, { name, number, online: true, lastSeen: Date.now(), claimedAt, deviceId });
     document.getElementById("auth-screen").style.display = "none";
     startSession();
@@ -367,52 +535,43 @@
   function startSession() {
     document.getElementById("header-me").textContent = `${me.name} · ${me.number}`;
     const myRef = ref(db, `users/${me.number}`);
-
-    // Mark online & auto-offline on disconnect
     update(myRef, { online: true, lastSeen: Date.now() });
     onDisconnect(myRef).update({ online: false, lastSeen: Date.now() });
 
-    // Collision Watch: If another device took this number later/earlier, alert the newer claimant
+    // Duplicate number collision watch
     onValue(myRef, (snap) => {
       if (!snap.exists()) return;
-      const data = snap.val();
-      if (data.deviceId && data.deviceId !== deviceId) {
-        if ((me.claimedAt || 0) >= (data.claimedAt || 0)) {
-          alert("Something went wrong with this number — another user already owns it. Please choose a new 10-digit number.");
-          window.openAuthReset();
-        }
+      const d = snap.val();
+      if (d.deviceId && d.deviceId !== deviceId && (me.claimedAt || 0) >= (d.claimedAt || 0)) {
+        alert("Another user already owns this 10-digit number. Please choose a new one.");
+        window.openAuthReset();
       }
     });
 
-    // Listen to directory for Discover & online status
+    // Directory / Discover
     onValue(ref(db, "users"), (snap) => {
       allUsers = snap.val() || {};
-      renderDiscover();
+      renderContacts();
       renderChats();
+      updateDialDisplay();
       if (activePeer) updatePeerHeader();
     });
 
-    // EPHEMERAL MAILBOX: Save to phone immediately, then DELETE from Firebase
+    // Ephemeral Mailbox: Save locally, ERASE immediately from Firebase
     onChildAdded(ref(db, `mailbox/${me.number}`), async (snap) => {
       const msg = snap.val();
       if (!msg) return;
-      await saveMsgLocal({
-        id: snap.key,
-        peer: msg.from,
-        from: msg.from,
-        text: msg.text,
-        ts: msg.ts || Date.now(),
-        via: "relay"
+      await dbPut("messages", {
+        id: snap.key, peer: msg.from, from: msg.from,
+        text: msg.text, ts: msg.ts || Date.now(), via: "relay"
       });
-      await saveContactLocal({ number: msg.from, name: allUsers[msg.from]?.name || msg.from });
-      // ERASE IMMEDIATELY from Firebase
+      await dbPut("contacts", { number: msg.from, name: allUsers[msg.from]?.name || msg.from });
       await remove(ref(db, `mailbox/${me.number}/${snap.key}`));
-
       if (activePeer === msg.from) renderMessages();
       renderChats();
     });
 
-    // EPHEMERAL WEBRTC SIGNALING: Consume & DELETE immediately
+    // Ephemeral WebRTC Signaling: Consume & DELETE immediately
     onChildAdded(ref(db, `signals/${me.number}`), async (snap) => {
       const sig = snap.val();
       await remove(ref(db, `signals/${me.number}/${snap.key}`));
@@ -421,88 +580,107 @@
     });
 
     renderChats();
+    renderRecents();
+    renderVoicemails();
   }
 
-  // ---------- UI Navigation ----------
+  // ---------- Navigation ----------
   window.switchTab = (tab) => {
     document.querySelectorAll("main").forEach(m => m.classList.remove("active"));
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-    document.getElementById("bottom-nav").style.display = tab === "chat" ? "none" : "flex";
+    document.getElementById("bottom-nav").style.display = tab === "chat" ? "none" : "grid";
 
-    if (tab === "chats") {
-      activePeer = null;
-      document.getElementById("view-chats").classList.add("active");
-      document.getElementById("tab-chats").classList.add("active");
-      document.getElementById("header-title").textContent = "Chats";
-      renderChats();
-    } else if (tab === "discover") {
-      activePeer = null;
-      document.getElementById("view-discover").classList.add("active");
-      document.getElementById("tab-discover").classList.add("active");
-      document.getElementById("header-title").textContent = "Discover";
-      renderDiscover();
-    } else if (tab === "chat") {
+    const titles = { keypad:"Keypad", recents:"Recents", contacts:"Contacts", chats:"Chats", voicemail:"Voicemail", chat:"Chat" };
+    document.getElementById("header-title").textContent = titles[tab] || "P2P Phone";
+    const tabBtn = document.getElementById("tab-" + tab);
+    if (tabBtn) tabBtn.classList.add("active");
+
+    if (tab === "chat") {
       document.getElementById("chat-view").classList.add("active");
+    } else {
+      document.getElementById("view-" + tab).classList.add("active");
+      if (tab === "recents") renderRecents();
+      if (tab === "contacts") renderContacts();
+      if (tab === "chats") renderChats();
+      if (tab === "voicemail") renderVoicemails();
     }
+  };
+
+  // ---------- Render Lists ----------
+  window.renderRecents = async () => {
+    const items = (await dbAll("recents")).sort((a, b) => b.ts - a.ts);
+    const el = document.getElementById("recents-list");
+    if (!items.length) return el.innerHTML = `<div class="small" style="text-align:center; padding:24px;">No recent calls.</div>`;
+    el.innerHTML = items.map(r => `
+      <div class="user-card" onclick="openChat('${r.number}','${(r.name||r.number).replace(/'/g,"")}')">
+        <div class="user-info">
+          <div class="avatar">${(r.name||r.number)[0].toUpperCase()}</div>
+          <div>
+            <div style="font-weight:600;">${r.name || r.number}</div>
+            <div class="small">${r.dir} · ${new Date(r.ts).toLocaleString()}</div>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="event.stopPropagation(); activePeer='${r.number}'; startCall(${!!r.video})">📞</button>
+      </div>`).join("");
+  };
+  window.clearRecents = async () => { await dbClear("recents"); renderRecents(); };
+
+  window.renderContacts = async () => {
+    const q = (document.getElementById("search-input").value || "").toLowerCase();
+    const saved = await dbAll("contacts");
+    const savedEl = document.getElementById("saved-contacts-list");
+    const filtSaved = saved.filter(c => c.number.includes(q) || (c.name||"").toLowerCase().includes(q));
+    savedEl.innerHTML = filtSaved.length ? filtSaved.map(c => {
+      const u = allUsers[c.number];
+      return `<div class="user-card" onclick="openChat('${c.number}','${(u?.name||c.name).replace(/'/g,"")}')">
+        <div class="user-info">
+          <div class="avatar">${(u?.name||c.name)[0].toUpperCase()}</div>
+          <div><div style="font-weight:600;">${u?.name||c.name}</div>
+          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${c.number}</div></div>
+        </div>
+        <button class="icon-btn" onclick="event.stopPropagation(); activePeer='${c.number}'; startCall(false)">📞</button>
+      </div>`;
+    }).join("") : `<div class="small">No saved contacts yet.</div>`;
+
+    const dirEl = document.getElementById("discover-list");
+    const dir = Object.values(allUsers).filter(u =>
+      u.number !== me?.number && (u.number.includes(q) || (u.name||"").toLowerCase().includes(q))
+    );
+    dirEl.innerHTML = dir.length ? dir.map(u => `
+      <div class="user-card" onclick="openChat('${u.number}','${(u.name||u.number).replace(/'/g,"")}')">
+        <div class="user-info">
+          <div class="avatar">${(u.name||"?")[0].toUpperCase()}</div>
+          <div><div style="font-weight:600;">${u.name}</div>
+          <div class="small"><span class="dot ${u.online?'online':''}"></span>${u.number} · ${u.online?'Online':'Offline'}</div></div>
+        </div>
+        <button class="btn secondary" style="padding:7px 12px; font-size:12px;">${u.online?'Connect':'Message'}</button>
+      </div>`).join("") : `<div class="small">No users match your search.</div>`;
   };
 
   window.renderChats = async () => {
-    const list = document.getElementById("chats-list");
-    const contacts = await getContactsLocal();
-    if (!contacts.length) {
-      list.innerHTML = `<div class="small" style="text-align:center; padding:30px;">No chats yet. Open <b>Discover</b> to find someone.</div>`;
-      return;
-    }
-    list.innerHTML = contacts.map(c => {
+    const contacts = await dbAll("contacts");
+    const el = document.getElementById("chats-list");
+    if (!contacts.length) return el.innerHTML = `<div class="small" style="text-align:center; padding:24px;">No chats yet. Use Keypad or Contacts.</div>`;
+    el.innerHTML = contacts.map(c => {
       const u = allUsers[c.number];
-      const online = u?.online;
-      return `
-        <div class="user-card" onclick="openChat('${c.number}', '${(u?.name || c.name).replace(/'/g, "")}')">
-          <div class="user-info">
-            <div class="avatar">${(u?.name || c.name)[0].toUpperCase()}</div>
-            <div>
-              <div style="font-weight:600;">${u?.name || c.name}</div>
-              <div class="small"><span class="dot ${online ? 'online' : ''}"></span>${c.number} · ${online ? 'Online' : 'Offline'}</div>
-            </div>
-          </div>
-          <span class="small">Open →</span>
-        </div>`;
-    }).join("");
-  };
-
-  window.renderDiscover = () => {
-    const q = (document.getElementById("search-input").value || "").toLowerCase();
-    const list = document.getElementById("discover-list");
-    const entries = Object.values(allUsers).filter(u =>
-      u.number !== me?.number &&
-      (u.number.includes(q) || (u.name || "").toLowerCase().includes(q))
-    );
-    if (!entries.length) {
-      list.innerHTML = `<div class="small" style="text-align:center; padding:30px;">No matching users found.</div>`;
-      return;
-    }
-    list.innerHTML = entries.map(u => `
-      <div class="user-card" onclick="openChat('${u.number}', '${(u.name || u.number).replace(/'/g, "")}')">
+      return `<div class="user-card" onclick="openChat('${c.number}','${(u?.name||c.name).replace(/'/g,"")}')">
         <div class="user-info">
-          <div class="avatar">${(u.name || "?")[0].toUpperCase()}</div>
-          <div>
-            <div style="font-weight:600;">${u.name}</div>
-            <div class="small"><span class="dot ${u.online ? 'online' : ''}"></span>${u.number} · ${u.online ? 'Online' : 'Offline'}</div>
-          </div>
+          <div class="avatar">${(u?.name||c.name)[0].toUpperCase()}</div>
+          <div><div style="font-weight:600;">${u?.name||c.name}</div>
+          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${c.number} · ${u?.online?'Online':'Offline'}</div></div>
         </div>
-        <button class="btn secondary" style="padding:8px 12px; font-size:13px;">${u.online ? 'Connect' : 'Message'}</button>
-      </div>`).join("");
+        <span class="small">Open →</span>
+      </div>`;
+    }).join("");
   };
 
   window.openChat = async (number, name) => {
     activePeer = number;
-    await saveContactLocal({ number, name });
+    await dbPut("contacts", { number, name });
     document.getElementById("chat-peer-name").textContent = name;
     updatePeerHeader();
     switchTab("chat");
     await renderMessages();
-
-    // Auto-attempt direct P2P data channel if peer is online
     if (allUsers[number]?.online && (!dataChannel || dataChannel.readyState !== "open")) {
       initPeerConnection(number, true, false, false);
     }
@@ -513,11 +691,9 @@
     document.getElementById("chat-peer-status").textContent = u?.online ? "Online" : "Offline";
     const badge = document.getElementById("p2p-badge");
     if (dataChannel && dataChannel.readyState === "open") {
-      badge.textContent = "P2P Direct";
-      badge.classList.add("p2p");
+      badge.textContent = "P2P Direct"; badge.classList.add("p2p");
     } else {
-      badge.textContent = "Relay";
-      badge.classList.remove("p2p");
+      badge.textContent = "Relay"; badge.classList.remove("p2p");
     }
   }
 
@@ -532,29 +708,86 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  // ---------- Messaging (P2P first, Firebase Ephemeral Fallback) ----------
+  // ---------- Messaging ----------
   window.sendMessage = async () => {
     const input = document.getElementById("msg-input");
     const text = input.value.trim();
     if (!text || !activePeer) return;
     input.value = "";
-
     const msgId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     const payload = { id: msgId, from: me.number, text, ts: Date.now() };
-
     if (dataChannel && dataChannel.readyState === "open") {
-      // Send directly phone-to-phone (ZERO Firebase usage)
       dataChannel.send(JSON.stringify({ type: "chat", payload }));
-      await saveMsgLocal({ ...payload, peer: activePeer, via: "p2p" });
+      await dbPut("messages", { ...payload, peer: activePeer, via: "p2p" });
     } else {
-      // Store temporarily in Firebase until peer picks it up and deletes it
       await set(ref(db, `mailbox/${activePeer}/${msgId}`), payload);
-      await saveMsgLocal({ ...payload, peer: activePeer, via: "relay" });
+      await dbPut("messages", { ...payload, peer: activePeer, via: "relay" });
     }
     await renderMessages();
   };
 
-  // ---------- WebRTC Signaling & P2P DataChannel ----------
+  // ---------- Answering Machine & Voicemail (Local Only) ----------
+  window.saveAMSettings = () => {
+    amSettings = {
+      enabled: document.getElementById("am-enabled").checked,
+      timeout: Math.max(5, Math.min(60, parseInt(document.getElementById("am-timeout").value || "15", 10)))
+    };
+    localStorage.setItem("p2p_am", JSON.stringify(amSettings));
+  };
+
+  async function updateGreetingStatus() {
+    const g = await dbGet("blobs", "greeting");
+    document.getElementById("greeting-status").textContent = g ? "Custom voice greeting saved locally." : "No custom greeting saved.";
+  }
+
+  window.toggleRecordGreeting = async () => {
+    const btn = document.getElementById("btn-rec-greeting");
+    if (greetingRecorder && greetingRecorder.state === "recording") {
+      greetingRecorder.stop();
+      btn.textContent = "● Record Greeting";
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    greetingChunks = [];
+    greetingRecorder = new MediaRecorder(stream);
+    greetingRecorder.ondataavailable = (e) => { if (e.data.size) greetingChunks.push(e.data); };
+    greetingRecorder.onstop = async () => {
+      const blob = new Blob(greetingChunks, { type: greetingRecorder.mimeType || "audio/webm" });
+      await dbPut("blobs", { key: "greeting", blob });
+      stream.getTracks().forEach(t => t.stop());
+      updateGreetingStatus();
+    };
+    greetingRecorder.start();
+    btn.textContent = "■ Stop Recording";
+  };
+
+  window.playGreetingPreview = async () => {
+    const g = await dbGet("blobs", "greeting");
+    if (!g) return alert("Record a greeting first.");
+    const audio = new Audio(URL.createObjectURL(g.blob));
+    audio.play();
+  };
+
+  window.deleteGreeting = async () => {
+    await dbDelete("blobs", "greeting");
+    updateGreetingStatus();
+  };
+
+  async function renderVoicemails() {
+    const vms = (await dbAll("voicemails")).sort((a, b) => b.ts - a.ts);
+    const el = document.getElementById("voicemail-list");
+    if (!vms.length) return el.innerHTML = `<div class="small" style="padding:12px;">No voicemails yet.</div>`;
+    el.innerHTML = vms.map(v => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <b>${v.name || v.from}</b>
+          <span class="small">${new Date(v.ts).toLocaleString()}</span>
+        </div>
+        <audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%; height:36px;"></audio>
+      </div>`).join("");
+  }
+
+  // ---------- WebRTC Calling & Signaling ----------
   function sendSignal(to, data) {
     return push(ref(db, `signals/${to}`), { from: me.number, ...data });
   }
@@ -562,85 +795,148 @@
   async function initPeerConnection(peerNumber, createOffer, withAudio, withVideo) {
     if (pc) { try { pc.close(); } catch(e){} }
     pc = new RTCPeerConnection(rtcConfig);
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate) sendSignal(peerNumber, { type: "ice", candidate: e.candidate.toJSON() });
-    };
-
+    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(peerNumber, { type: "ice", candidate: e.candidate.toJSON() }); };
     pc.ontrack = (e) => {
       document.getElementById("remote-video").srcObject = e.streams[0];
       document.getElementById("call-state-label").textContent = "Connected (P2P)";
     };
-
     pc.ondatachannel = (e) => setupDataChannel(e.channel);
 
     if (withAudio || withVideo) {
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       document.getElementById("local-video").srcObject = localStream;
-      document.getElementById("call-overlay").classList.add("active");
-      document.getElementById("call-peer-label").textContent = allUsers[peerNumber]?.name || peerNumber;
+      showCallOverlay(allUsers[peerNumber]?.name || peerNumber, "Calling...", false);
     }
 
     if (createOffer) {
-      const ch = pc.createDataChannel("p2p");
-      setupDataChannel(ch);
+      setupDataChannel(pc.createDataChannel("p2p"));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await sendSignal(peerNumber, { type: "offer", sdp: offer.sdp, isCall: (withAudio || withVideo), withVideo });
     }
   }
 
-  function setupDataChannel(ch) {
-    dataChannel = ch;
-    ch.binaryType = "arraybuffer";
-    ch.onopen = () => updatePeerHeader();
-    ch.onclose = () => updatePeerHeader();
-    ch.onmessage = async (e) => {
-      if (typeof e.data === "string") {
-        const msg = JSON.parse(e.data);
-        if (msg.type === "chat") {
-          await saveMsgLocal({ ...msg.payload, peer: msg.payload.from, via: "p2p" });
-          if (activePeer === msg.payload.from) renderMessages();
-          renderChats();
-        } else if (msg.type === "file-meta") {
-          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
+  function showCallOverlay(label, state, incoming) {
+    document.getElementById("call-peer-label").textContent = label;
+    document.getElementById("call-state-label").textContent = state;
+    document.getElementById("call-controls-incoming").style.display = incoming ? "flex" : "none";
+    document.getElementById("call-controls-active").style.display = incoming ? "none" : "flex";
+    document.getElementById("call-overlay").classList.add("active");
+  }
+
+  window.startCall = async (withVideo) => {
+    if (!activePeer) return;
+    await dbPut("recents", { id: "r_" + Date.now(), number: activePeer, name: allUsers[activePeer]?.name || activePeer, dir: "Outgoing", video: withVideo, ts: Date.now() });
+    await initPeerConnection(activePeer, true, true, withVideo);
+  };
+
+  window.acceptIncomingCall = async () => {
+    if (!pendingOffer) return;
+    clearTimeout(ringTimer);
+    const sig = pendingOffer; pendingOffer = null;
+    activePeer = sig.from;
+    await initPeerConnection(sig.from, false, true, sig.withVideo);
+    await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await sendSignal(sig.from, { type: "answer", sdp: ans.sdp });
+    showCallOverlay(allUsers[sig.from]?.name || sig.from, "Connected (P2P)", false);
+  };
+
+  window.sendToAnsweringMachine = async () => {
+    if (!pendingOffer) return;
+    clearTimeout(ringTimer);
+    const sig = pendingOffer; pendingOffer = null;
+    activePeer = sig.from;
+
+    // Auto-answer over WebRTC and stream local greeting audio track
+    const g = await dbGet("blobs", "greeting");
+    if (pc) { try { pc.close(); } catch(e){} }
+    pc = new RTCPeerConnection(rtcConfig);
+    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(sig.from, { type: "ice", candidate: e.candidate.toJSON() }); };
+
+    // Capture incoming caller audio as local voicemail
+    pc.ontrack = (e) => {
+      vmChunks = [];
+      const stream = e.streams[0];
+      vmRecorder = new MediaRecorder(stream);
+      vmRecorder.ondataavailable = (ev) => { if (ev.data.size) vmChunks.push(ev.data); };
+      vmRecorder.onstop = async () => {
+        const blob = new Blob(vmChunks, { type: vmRecorder.mimeType || "audio/webm" });
+        if (blob.size > 0) {
+          await dbPut("voicemails", { id: "vm_" + Date.now(), from: sig.from, name: allUsers[sig.from]?.name || sig.from, blob, ts: Date.now() });
+          renderVoicemails();
         }
-      } else {
-        // Binary file chunk received directly P2P
-        incomingFile.chunks.push(e.data);
-        incomingFile.received += e.data.byteLength;
-        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
-          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url; a.download = incomingFile.meta.name; a.click();
-          await saveMsgLocal({
-            id: "f_" + Date.now(), peer: activePeer, from: activePeer,
-            text: `Received file: ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p"
-          });
-          renderMessages();
-          incomingFile = { meta: null, chunks: [], received: 0 };
-        }
-      }
+      };
+      vmRecorder.start();
     };
+
+    if (g && g.blob) {
+      const actx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = actx.createMediaStreamDestination();
+      const arr = await g.blob.arrayBuffer();
+      const buf = await actx.decodeAudioData(arr);
+      const src = actx.createBufferSource();
+      src.buffer = buf;
+      src.connect(dest);
+      dest.stream.getAudioTracks().forEach(t => pc.addTrack(t, dest.stream));
+      src.start();
+      showCallOverlay(allUsers[sig.from]?.name || sig.from, "Playing greeting & recording voicemail...", false);
+    } else {
+      showCallOverlay(allUsers[sig.from]?.name || sig.from, "Recording voicemail...", false);
+    }
+
+    await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await sendSignal(sig.from, { type: "answer", sdp: ans.sdp });
+  };
+
+  window.declineIncomingCall = () => {
+    clearTimeout(ringTimer);
+    if (pendingOffer) sendSignal(pendingOffer.from, { type: "hangup" });
+    pendingOffer = null;
+    cleanupCall();
+  };
+
+  window.toggleMute = () => {
+    if (!localStream) return;
+    localStream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
+  };
+
+  window.endCall = () => {
+    clearTimeout(ringTimer);
+    if (activePeer) sendSignal(activePeer, { type: "hangup" });
+    cleanupCall();
+  };
+
+  function cleanupCall() {
+    if (vmRecorder && vmRecorder.state === "recording") { vmRecorder.stop(); }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    document.getElementById("call-overlay").classList.remove("active");
+    document.getElementById("remote-video").srcObject = null;
+    document.getElementById("local-video").srcObject = null;
   }
 
   async function handleSignal(sig) {
     const from = sig.from;
     if (sig.type === "offer") {
       if (sig.isCall) {
-        const accept = confirm(`Incoming ${sig.withVideo ? 'video' : 'voice'} call from ${allUsers[from]?.name || from}. Answer?`);
-        if (!accept) return;
-        activePeer = from;
-        await initPeerConnection(from, false, true, sig.withVideo);
+        pendingOffer = sig;
+        await dbPut("recents", { id: "r_" + Date.now(), number: from, name: allUsers[from]?.name || from, dir: "Incoming", video: sig.withVideo, ts: Date.now() });
+        showCallOverlay(allUsers[from]?.name || from, `Incoming ${sig.withVideo ? "Video" : "Voice"} Call`, true);
+        if (amSettings.enabled) {
+          clearTimeout(ringTimer);
+          ringTimer = setTimeout(() => sendToAnsweringMachine(), (amSettings.timeout || 15) * 1000);
+        }
       } else {
         if (!pc) await initPeerConnection(from, false, false, false);
+        await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        await sendSignal(from, { type: "answer", sdp: ans.sdp });
       }
-      await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
-      const ans = await pc.createAnswer();
-      await pc.setLocalDescription(ans);
-      await sendSignal(from, { type: "answer", sdp: ans.sdp });
     } else if (sig.type === "answer" && pc) {
       await pc.setRemoteDescription({ type: "answer", sdp: sig.sdp });
     } else if (sig.type === "ice" && pc && sig.candidate) {
@@ -650,50 +946,48 @@
     }
   }
 
-  // ---------- Calls & P2P File Transfer ----------
-  window.startCall = async (withVideo) => {
-    if (!activePeer) return;
-    await initPeerConnection(activePeer, true, true, withVideo);
-  };
-
-  window.toggleMute = () => {
-    if (!localStream) return;
-    localStream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
-  };
-
-  window.endCall = () => {
-    if (activePeer) sendSignal(activePeer, { type: "hangup" });
-    cleanupCall();
-  };
-
-  function cleanupCall() {
-    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-    document.getElementById("call-overlay").classList.remove("active");
-    document.getElementById("remote-video").srcObject = null;
-    document.getElementById("local-video").srcObject = null;
+  // ---------- P2P DataChannel & File Transfer ----------
+  function setupDataChannel(ch) {
+    dataChannel = ch;
+    ch.binaryType = "arraybuffer";
+    ch.onopen = () => updatePeerHeader();
+    ch.onclose = () => updatePeerHeader();
+    ch.onmessage = async (e) => {
+      if (typeof e.data === "string") {
+        const msg = JSON.parse(e.data);
+        if (msg.type === "chat") {
+          await dbPut("messages", { ...msg.payload, peer: msg.payload.from, via: "p2p" });
+          if (activePeer === msg.payload.from) renderMessages();
+          renderChats();
+        } else if (msg.type === "file-meta") {
+          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
+        }
+      } else {
+        incomingFile.chunks.push(e.data);
+        incomingFile.received += e.data.byteLength;
+        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
+          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = incomingFile.meta.name; a.click();
+          await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: activePeer, text: `Received file (P2P): ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p" });
+          renderMessages();
+          incomingFile = { meta: null, chunks: [], received: 0 };
+        }
+      }
+    };
   }
 
   window.sendFileP2P = async (file) => {
     if (!file || !activePeer) return;
     if (!dataChannel || dataChannel.readyState !== "open") {
-      alert("Connect P2P with an online user first to send files directly.");
-      return;
+      return alert("Connect P2P with an online user first to send files directly.");
     }
-    dataChannel.send(JSON.stringify({
-      type: "file-meta",
-      meta: { name: file.name, size: file.size, type: file.type }
-    }));
+    dataChannel.send(JSON.stringify({ type: "file-meta", meta: { name: file.name, size: file.size, type: file.type } }));
     const chunkSize = 16384;
-    let offset = 0;
-    while (offset < file.size) {
-      const slice = await file.slice(offset, offset + chunkSize).arrayBuffer();
-      dataChannel.send(slice);
-      offset += chunkSize;
+    for (let offset = 0; offset < file.size; offset += chunkSize) {
+      dataChannel.send(await file.slice(offset, offset + chunkSize).arrayBuffer());
     }
-    await saveMsgLocal({
-      id: "f_" + Date.now(), peer: activePeer, from: me.number,
-      text: `Sent file (P2P): ${file.name}`, ts: Date.now(), via: "p2p"
-    });
+    await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: me.number, text: `Sent file (P2P): ${file.name}`, ts: Date.now(), via: "p2p" });
     renderMessages();
   };
 </script>
