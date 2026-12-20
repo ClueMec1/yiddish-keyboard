@@ -1,354 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>P2P Phone</title>
-<style>
-  :root {
-    --bg: #0b0b10;
-    --card: #15151e;
-    --card-2: #1f1f2c;
-    --text: #f5f5f7;
-    --muted: #8c8c9e;
-    --grad: linear-gradient(135deg, #ff7a18 0%, #ff2e86 100%);
-    --green: #22c55e;
-    --red: #ef4444;
-    --border: rgba(255,255,255,0.08);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
-    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
-  }
-  .btn {
-    background: var(--grad); color: #fff; border: none; border-radius: 14px;
-    padding: 12px 18px; font-weight: 700; font-size: 15px; cursor: pointer;
-    transition: transform .08s, opacity .15s;
-  }
-  .btn:active { transform: scale(.97); opacity: .88; }
-  .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-  .btn.danger { background: var(--red); }
-  input, textarea {
-    width: 100%; background: var(--card-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
-    font-size: 15px; outline: none; font-family: inherit;
-  }
-  input:focus, textarea:focus { border-color: #ff4b6e; }
-
-  /* Auth Screen */
-  #auth-screen {
-    position: fixed; inset: 0; background: var(--bg); z-index: 200;
-    display: flex; flex-direction: column; justify-content: center; padding: 24px;
-  }
-  .auth-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 24px; padding: 28px 22px; max-width: 400px; width: 100%; margin: auto;
-  }
-  .logo {
-    font-size: 28px; font-weight: 800; background: var(--grad);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
-  }
-  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.45; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-
-  /* Header */
-  header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
-  }
-  header .title { font-weight: 800; font-size: 18px; }
-  header .me { font-size: 12px; color: var(--muted); }
-  .header-actions { display: flex; gap: 6px; }
-  .icon-btn {
-    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 7px 10px; font-size: 13px; cursor: pointer;
-  }
-
-  /* Views */
-  main { flex: 1; overflow-y: auto; padding: 14px; display: none; }
-  main.active { display: block; }
-
-  /* Keypad View */
-  #view-keypad.active {
-    display: flex; flex-direction: column; justify-content: space-between; padding: 16px 22px 12px;
-  }
-  .dial-display-wrap {
-    text-align: center; padding: 10px 0 6px; min-height: 76px;
-    display: flex; flex-direction: column; justify-content: center;
-  }
-  #dial-display {
-    font-size: 32px; font-weight: 700; letter-spacing: 2px; min-height: 40px;
-  }
-  #dial-match { font-size: 13px; color: var(--green); min-height: 18px; margin-top: 2px; }
-  .keypad-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    max-width: 340px; width: 100%; margin: 0 auto;
-  }
-  .key {
-    background: var(--card); border: 1px solid var(--border); border-radius: 50%;
-    aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    cursor: pointer; user-select: none; max-height: 78px; width: 78px; margin: 0 auto;
-    transition: background .1s, transform .08s;
-  }
-  .key:active { background: var(--card-2); transform: scale(.94); }
-  .key .num { font-size: 26px; font-weight: 600; line-height: 1; }
-  .key .letters { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; margin-top: 3px; }
-  .dial-actions {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center;
-    max-width: 320px; width: 100%; margin: 16px auto 6px; gap: 12px;
-  }
-  .call-fab {
-    width: 68px; height: 68px; border-radius: 50%; background: var(--green);
-    color: #fff; border: none; font-size: 28px; display: flex; align-items: center; justify-content: center;
-    margin: 0 auto; cursor: pointer; box-shadow: 0 6px 20px rgba(34,197,94,.35);
-  }
-  .call-fab:active { transform: scale(.94); }
-  .sub-fab {
-    width: 48px; height: 48px; border-radius: 50%; background: var(--card-2);
-    border: 1px solid var(--border); color: var(--text); font-size: 18px;
-    margin: 0 auto; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  }
-
-  /* Cards & Lists */
-  .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 14px; margin-bottom: 12px;
-  }
-  .user-card {
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
-  }
-  .user-info { display: flex; align-items: center; gap: 12px; }
-  .avatar {
-    width: 42px; height: 42px; border-radius: 50%; background: var(--grad);
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
-  }
-  .dot {
-    width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px;
-    background: var(--muted);
-  }
-  .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .small { font-size: 12px; color: var(--muted); }
-  .badge {
-    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px;
-    background: var(--card-2); color: var(--muted); margin-left: 6px;
-  }
-  .badge.p2p { background: rgba(34,197,94,.18); color: var(--green); }
-
-  /* Chat View */
-  #chat-view { display: none; flex-direction: column; height: 100%; padding: 0; }
-  #chat-view.active { display: flex; }
-  .chat-top {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
-  }
-  .chat-actions { display: flex; gap: 6px; }
-  .messages {
-    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
-  }
-  .msg {
-    max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4;
-    word-wrap: break-word;
-  }
-  .msg.me { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
-  .msg.them { align-self: flex-start; background: var(--card-2); border-bottom-left-radius: 4px; }
-  .msg .meta { font-size: 10px; opacity: .72; margin-top: 4px; text-align: right; }
-  .chat-input-bar {
-    display: flex; gap: 8px; padding: 10px 12px; background: var(--card);
-    border-top: 1px solid var(--border); align-items: center;
-  }
-
-  /* Incoming / Active Call Overlay */
-  #call-overlay {
-    display: none; position: fixed; inset: 0; background: #07070b; z-index: 150;
-    flex-direction: column; justify-content: space-between; padding: 24px 20px;
-  }
-  #call-overlay.active { display: flex; }
-  #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
-  #local-video {
-    position: absolute; top: 20px; right: 16px; width: 105px; height: 145px;
-    border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,.35); z-index: 152;
-  }
-  .call-info { position: relative; z-index: 153; text-align: center; margin-top: 32px; }
-  .call-controls {
-    position: relative; z-index: 153; display: flex; justify-content: center; gap: 16px; margin-bottom: 18px;
-  }
-  .call-pill {
-    padding: 14px 22px; border-radius: 99px; border: none; font-weight: 700; font-size: 15px; cursor: pointer;
-    color: #fff;
-  }
-
-  /* Bottom Nav */
-  nav {
-    display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card);
-    border-top: 1px solid var(--border);
-  }
-  nav button {
-    background: none; border: none; color: var(--muted);
-    padding: 10px 2px 12px; font-size: 11px; font-weight: 600; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-  }
-  nav button .ico { font-size: 18px; }
-  nav button.active { color: #ff4b6e; }
-</style>
-</head>
-<body>
-
-<!-- Sign In -->
-<div id="auth-screen">
-  <div class="auth-card">
-    <div class="logo">P2P Phone</div>
-    <div class="sub">Your Wi-Fi-only family phone. Pick a display name and a 10-digit virtual number. All contacts, chats, greetings, and voicemails stay locally on this phone.</div>
-    <div class="field">
-      <label>Display Name</label>
-      <input id="input-name" type="text" placeholder="e.g. Michael" maxlength="24" />
-    </div>
-    <div class="field">
-      <label>10-Digit Virtual Number</label>
-      <input id="input-number" type="tel" placeholder="5551234567" maxlength="10" />
-    </div>
-    <div id="auth-error" style="color:var(--red); font-size:13px; margin-bottom:10px;"></div>
-    <button class="btn" style="width:100%" onclick="signIn()">Activate Phone</button>
-  </div>
-</div>
-
-<!-- Header -->
-<header>
-  <div>
-    <div class="title" id="header-title">Keypad</div>
-    <div class="me" id="header-me">Not signed in</div>
-  </div>
-  <div class="header-actions">
-    <button class="icon-btn" title="Set Default Phone" onclick="requestDefaultDialer()">📞 Default</button>
-    <button class="icon-btn" onclick="openAuthReset()">ID</button>
-  </div>
-</header>
-
-<!-- Tab 1: Keypad -->
-<main id="view-keypad" class="active">
-  <div class="dial-display-wrap">
-    <div id="dial-display"></div>
-    <div id="dial-match"></div>
-  </div>
-
-  <div class="keypad-grid" id="keypad-grid"></div>
-
-  <div class="dial-actions">
-    <button class="sub-fab" title="Video Call" onclick="dialNumber(true)">🎥</button>
-    <button class="call-fab" title="Voice Call" onclick="dialNumber(false)">📞</button>
-    <button class="sub-fab" title="Backspace" onclick="dialBackspace()">⌫</button>
-  </div>
-</main>
-
-<!-- Tab 2: Recents -->
-<main id="view-recents">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-    <span class="small">Local call log on this device</span>
-    <button class="icon-btn" onclick="clearRecents()">Clear</button>
-  </div>
-  <div id="recents-list"></div>
-</main>
-
-<!-- Tab 3: Contacts & Discover -->
-<main id="view-contacts">
-  <div class="field">
-    <input id="search-input" type="text" placeholder="Search 10-digit number or name..." oninput="renderContacts()" />
-  </div>
-  <div class="small" style="margin:6px 0 8px;">Saved on Phone</div>
-  <div id="saved-contacts-list"></div>
-  <div class="small" style="margin:14px 0 8px;">Discover Directory (Online / Offline)</div>
-  <div id="discover-list"></div>
-</main>
-
-<!-- Tab 4: Chats -->
-<main id="view-chats">
-  <div id="chats-list"></div>
-</main>
-
-<!-- Tab 5: Answering Machine & Voicemail -->
-<main id="view-voicemail">
-  <div class="card">
-    <div style="font-weight:700; margin-bottom:4px;">Answering Machine (WebRTC Auto-Answer)</div>
-    <div class="small" style="margin-bottom:12px;">If you don't answer within the timeout, this phone auto-answers and streams your local greeting over WebRTC, then records the caller's voicemail locally.</div>
-    <div class="field" style="display:flex; align-items:center; justify-content:space-between;">
-      <label style="margin:0;">Enable Auto-Answer Greeting</label>
-      <input id="am-enabled" type="checkbox" style="width:auto;" onchange="saveAMSettings()" />
-    </div>
-    <div class="field">
-      <label>Ring timeout before answering (seconds)</label>
-      <input id="am-timeout" type="number" min="5" max="60" value="15" onchange="saveAMSettings()" />
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn secondary" id="btn-rec-greeting" onclick="toggleRecordGreeting()">● Record Greeting</button>
-      <button class="btn secondary" onclick="playGreetingPreview()">▶ Play</button>
-      <button class="btn secondary" onclick="deleteGreeting()">Delete</button>
-    </div>
-    <div id="greeting-status" class="small" style="margin-top:8px;">No custom greeting saved.</div>
-  </div>
-
-  <div class="small" style="margin:8px 0;">Saved Voicemails (Local Bin)</div>
-  <div id="voicemail-list"></div>
-</main>
-
-<!-- Active Chat View -->
-<main id="chat-view">
-  <div class="chat-top">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <button class="icon-btn" onclick="switchTab('chats')">←</button>
-      <div>
-        <div style="font-weight:700;" id="chat-peer-name">Peer</div>
-        <div class="small">
-          <span id="chat-peer-status">Offline</span>
-          <span class="badge" id="p2p-badge">Relay</span>
-        </div>
-      </div>
-    </div>
-    <div class="chat-actions">
-      <button class="icon-btn" onclick="startCall(false)">📞</button>
-      <button class="icon-btn" onclick="startCall(true)">🎥</button>
-      <button class="icon-btn" onclick="document.getElementById('file-picker').click()">📎</button>
-      <input type="file" id="file-picker" style="display:none" onchange="sendFileP2P(this.files[0])" />
-    </div>
-  </div>
-  <div class="messages" id="messages"></div>
-  <div class="chat-input-bar">
-    <input id="msg-input" type="text" placeholder="Message..." onkeydown="if(event.key==='Enter') sendMessage()" />
-    <button class="btn" onclick="sendMessage()">Send</button>
-  </div>
-</main>
-
-<!-- Incoming / Active Call Overlay -->
-<div id="call-overlay">
-  <video id="remote-video" autoplay playsinline></video>
-  <video id="local-video" autoplay playsinline muted></video>
-  <div class="call-info">
-    <div id="call-peer-label" style="font-size:26px; font-weight:800;">Calling...</div>
-    <div id="call-state-label" class="small" style="font-size:14px; margin-top:6px;">Connecting P2P...</div>
-  </div>
-  <div class="call-controls" id="call-controls-active">
-    <button class="call-pill" style="background:var(--card-2);" onclick="toggleMute()">Mute</button>
-    <button class="call-pill" style="background:var(--red);" onclick="endCall()">End</button>
-  </div>
-  <div class="call-controls" id="call-controls-incoming" style="display:none;">
-    <button class="call-pill" style="background:var(--green);" onclick="acceptIncomingCall()">Answer</button>
-    <button class="call-pill" style="background:var(--card-2);" onclick="sendToAnsweringMachine()">Voicemail</button>
-    <button class="call-pill" style="background:var(--red);" onclick="declineIncomingCall()">Decline</button>
-  </div>
-</div>
-
-<!-- Bottom Nav -->
-<nav id="bottom-nav">
-  <button id="tab-keypad" class="active" onclick="switchTab('keypad')"><span class="ico">⌨</span>Keypad</button>
-  <button id="tab-recents" onclick="switchTab('recents')"><span class="ico">🕒</span>Recents</button>
-  <button id="tab-contacts" onclick="switchTab('contacts')"><span class="ico">👤</span>Contacts</button>
-  <button id="tab-chats" onclick="switchTab('chats')"><span class="ico">💬</span>Chats</button>
-  <button id="tab-voicemail" onclick="switchTab('voicemail')"><span class="ico">📼</span>Voicemail</button>
-</nav>
-
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
@@ -369,131 +18,30 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  // ---------- IndexedDB Local Phone Storage ("The Bin") ----------
-  let idb;
-  function openDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open("P2PPhoneBin", 2);
-      req.onupgradeneeded = (e) => {
-        const d = e.target.result;
-        if (!d.objectStoreNames.contains("messages")) {
-          const s = d.createObjectStore("messages", { keyPath: "id" });
-          s.createIndex("peer", "peer", { unique: false });
-        }
-        if (!d.objectStoreNames.contains("contacts")) d.createObjectStore("contacts", { keyPath: "number" });
-        if (!d.objectStoreNames.contains("recents")) d.createObjectStore("recents", { keyPath: "id" });
-        if (!d.objectStoreNames.contains("voicemails")) d.createObjectStore("voicemails", { keyPath: "id" });
-        if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs", { keyPath: "key" });
-      };
-      req.onsuccess = () => { idb = req.result; resolve(idb); };
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  const dbPut = (store, val) => new Promise(res => {
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).put(val);
-    tx.oncomplete = () => res();
-  });
-  const dbGet = (store, key) => new Promise(res => {
-    const tx = idb.transaction(store, "readonly");
-    const r = tx.objectStore(store).get(key);
-    r.onsuccess = () => res(r.result);
-  });
-  const dbAll = (store) => new Promise(res => {
-    const tx = idb.transaction(store, "readonly");
-    const r = tx.objectStore(store).getAll();
-    r.onsuccess = () => res(r.result || []);
-  });
-  const dbClear = (store) => new Promise(res => {
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).clear();
-    tx.oncomplete = () => res();
-  });
-  const dbDelete = (store, key) => new Promise(res => {
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).delete(key);
-    tx.oncomplete = () => res();
-  });
-  const getMsgsLocal = (peer) => new Promise(res => {
-    const tx = idb.transaction("messages", "readonly");
-    const r = tx.objectStore("messages").index("peer").getAll(peer);
-    r.onsuccess = () => res((r.result || []).sort((a, b) => a.ts - b.ts));
-  });
-
-  // ---------- Keypad Build ----------
-  const KEYS = [
-    ["1",""], ["2","ABC"], ["3","DEF"],
-    ["4","GHI"], ["5","JKL"], ["6","MNO"],
-    ["7","PQRS"], ["8","TUV"], ["9","WXYZ"],
-    ["*",""], ["0","+"], ["#",""]
-  ];
+  // ---------- Shared State (initialized before any async calls) ----------
+  let idb = null;
+  let allUsers = {};
+  let activePeer = null;
   let dialBuffer = "";
-  const keypadGrid = document.getElementById("keypad-grid");
-  keypadGrid.innerHTML = KEYS.map(([n, l]) =>
-    `<div class="key" onclick="dialPress('${n}')"><div class="num">${n}</div><div class="letters">${l}</div></div>`
-  ).join("");
-
-  window.dialPress = (digit) => {
-    if (dialBuffer.length >= 10) return;
-    dialBuffer += digit;
-    updateDialDisplay();
-  };
-  window.dialBackspace = () => {
-    dialBuffer = dialBuffer.slice(0, -1);
-    updateDialDisplay();
-  };
-  function updateDialDisplay() {
-    document.getElementById("dial-display").textContent = dialBuffer;
-    const matchEl = document.getElementById("dial-match");
-    if (dialBuffer.length === 10 && allUsers[dialBuffer]) {
-      const u = allUsers[dialBuffer];
-      matchEl.textContent = `${u.name} · ${u.online ? "Online" : "Offline"}`;
-    } else {
-      matchEl.textContent = "";
-    }
-  }
-  window.dialNumber = async (withVideo) => {
-    const num = dialBuffer.replace(/\D/g, "");
-    if (num.length !== 10) return alert("Enter a 10-digit virtual number.");
-    activePeer = num;
-    await dbPut("contacts", { number: num, name: allUsers[num]?.name || num });
-    await startCall(withVideo);
-  };
-
-  // ---------- App State ----------
   let me = JSON.parse(localStorage.getItem("p2p_me") || "null");
   let deviceId = localStorage.getItem("p2p_device_id");
   if (!deviceId) {
     deviceId = "dev_" + Math.random().toString(36).slice(2, 12) + Date.now();
     localStorage.setItem("p2p_device_id", deviceId);
   }
-  let allUsers = {};
-  let activePeer = null;
 
-  // Answering Machine State
   let amSettings = JSON.parse(localStorage.getItem("p2p_am") || '{"enabled":true,"timeout":15}');
   let greetingRecorder = null, greetingChunks = [];
   let ringTimer = null, pendingOffer = null;
   let vmRecorder = null, vmChunks = [];
 
-  // WebRTC State
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
   let pc = null, dataChannel = null, localStream = null;
   let incomingFile = { meta: null, chunks: [], received: 0 };
 
-  await openDB();
-  document.getElementById("am-enabled").checked = !!amSettings.enabled;
-  document.getElementById("am-timeout").value = amSettings.timeout || 15;
-  updateGreetingStatus();
-
-  if (me && me.number && me.name) {
-    document.getElementById("auth-screen").style.display = "none";
-    startSession();
-  }
-
+  // ---------- Safe UI Globals (always defined even if IDB/Firebase fails) ----------
   window.requestDefaultDialer = () => {
-    if (window.AndroidBridge && window.AndroidBridge.requestDefaultDialer) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.requestDefaultDialer === "function") {
       window.AndroidBridge.requestDefaultDialer();
     } else {
       alert("Install the compiled APK on Android to open the Default Phone App chooser.");
@@ -503,88 +51,11 @@
   window.openAuthReset = () => {
     document.getElementById("auth-screen").style.display = "flex";
     if (me) {
-      document.getElementById("input-name").value = me.name;
-      document.getElementById("input-number").value = me.number;
+      document.getElementById("input-name").value = me.name || "";
+      document.getElementById("input-number").value = me.number || "";
     }
   };
 
-  window.signIn = async () => {
-    const name = document.getElementById("input-name").value.trim();
-    const number = document.getElementById("input-number").value.replace(/\D/g, "");
-    const errEl = document.getElementById("auth-error");
-    if (!name) return errEl.textContent = "Please enter your name.";
-    if (number.length !== 10) return errEl.textContent = "Enter exactly 10 digits.";
-
-    errEl.textContent = "Checking number...";
-    const userRef = ref(db, `users/${number}`);
-    const snap = await get(userRef);
-
-    if (snap.exists() && snap.val().deviceId !== deviceId) {
-      errEl.textContent = "This 10-digit number is already taken. Please pick another.";
-      return;
-    }
-
-    const claimedAt = snap.exists() ? (snap.val().claimedAt || Date.now()) : Date.now();
-    me = { name, number, claimedAt, deviceId };
-    localStorage.setItem("p2p_me", JSON.stringify(me));
-    await set(userRef, { name, number, online: true, lastSeen: Date.now(), claimedAt, deviceId });
-    document.getElementById("auth-screen").style.display = "none";
-    startSession();
-  };
-
-  function startSession() {
-    document.getElementById("header-me").textContent = `${me.name} · ${me.number}`;
-    const myRef = ref(db, `users/${me.number}`);
-    update(myRef, { online: true, lastSeen: Date.now() });
-    onDisconnect(myRef).update({ online: false, lastSeen: Date.now() });
-
-    // Duplicate number collision watch
-    onValue(myRef, (snap) => {
-      if (!snap.exists()) return;
-      const d = snap.val();
-      if (d.deviceId && d.deviceId !== deviceId && (me.claimedAt || 0) >= (d.claimedAt || 0)) {
-        alert("Another user already owns this 10-digit number. Please choose a new one.");
-        window.openAuthReset();
-      }
-    });
-
-    // Directory / Discover
-    onValue(ref(db, "users"), (snap) => {
-      allUsers = snap.val() || {};
-      renderContacts();
-      renderChats();
-      updateDialDisplay();
-      if (activePeer) updatePeerHeader();
-    });
-
-    // Ephemeral Mailbox: Save locally, ERASE immediately from Firebase
-    onChildAdded(ref(db, `mailbox/${me.number}`), async (snap) => {
-      const msg = snap.val();
-      if (!msg) return;
-      await dbPut("messages", {
-        id: snap.key, peer: msg.from, from: msg.from,
-        text: msg.text, ts: msg.ts || Date.now(), via: "relay"
-      });
-      await dbPut("contacts", { number: msg.from, name: allUsers[msg.from]?.name || msg.from });
-      await remove(ref(db, `mailbox/${me.number}/${snap.key}`));
-      if (activePeer === msg.from) renderMessages();
-      renderChats();
-    });
-
-    // Ephemeral WebRTC Signaling: Consume & DELETE immediately
-    onChildAdded(ref(db, `signals/${me.number}`), async (snap) => {
-      const sig = snap.val();
-      await remove(ref(db, `signals/${me.number}/${snap.key}`));
-      if (!sig) return;
-      await handleSignal(sig);
-    });
-
-    renderChats();
-    renderRecents();
-    renderVoicemails();
-  }
-
-  // ---------- Navigation ----------
   window.switchTab = (tab) => {
     document.querySelectorAll("main").forEach(m => m.classList.remove("active"));
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
@@ -598,15 +69,117 @@
     if (tab === "chat") {
       document.getElementById("chat-view").classList.add("active");
     } else {
-      document.getElementById("view-" + tab).classList.add("active");
-      if (tab === "recents") renderRecents();
-      if (tab === "contacts") renderContacts();
-      if (tab === "chats") renderChats();
+      const target = document.getElementById("view-" + tab);
+      if (target) target.classList.add("active");
+      if (tab === "recents") window.renderRecents();
+      if (tab === "contacts") window.renderContacts();
+      if (tab === "chats") window.renderChats();
       if (tab === "voicemail") renderVoicemails();
     }
   };
 
-  // ---------- Render Lists ----------
+  // ---------- Keypad ----------
+  const KEYS = [
+    ["1",""], ["2","ABC"], ["3","DEF"],
+    ["4","GHI"], ["5","JKL"], ["6","MNO"],
+    ["7","PQRS"], ["8","TUV"], ["9","WXYZ"],
+    ["*",""], ["0","+"], ["#",""]
+  ];
+  document.getElementById("keypad-grid").innerHTML = KEYS.map(([n, l]) =>
+    `<div class="key" onclick="dialPress('${n}')"><div class="num">${n}</div><div class="letters">${l}</div></div>`
+  ).join("");
+
+  function updateDialDisplay() {
+    document.getElementById("dial-display").textContent = dialBuffer;
+    const matchEl = document.getElementById("dial-match");
+    if (dialBuffer.length === 10 && allUsers[dialBuffer]) {
+      const u = allUsers[dialBuffer];
+      matchEl.textContent = `${u.name} · ${u.online ? "Online" : "Offline"}`;
+    } else {
+      matchEl.textContent = "";
+    }
+  }
+
+  window.dialPress = (digit) => {
+    if (dialBuffer.length >= 10) return;
+    dialBuffer += digit;
+    updateDialDisplay();
+  };
+  window.dialBackspace = () => {
+    dialBuffer = dialBuffer.slice(0, -1);
+    updateDialDisplay();
+  };
+  window.dialNumber = async (withVideo) => {
+    const num = dialBuffer.replace(/\D/g, "");
+    if (num.length !== 10) return alert("Enter a 10-digit virtual number.");
+    activePeer = num;
+    await dbPut("contacts", { number: num, name: allUsers[num]?.name || num });
+    await window.startCall(withVideo);
+  };
+
+  // ---------- IndexedDB Helpers ----------
+  function openDB() {
+    return new Promise((resolve) => {
+      if (!("indexedDB" in window)) return resolve(null);
+      const req = indexedDB.open("P2PPhoneBin", 2);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains("messages")) {
+          const s = d.createObjectStore("messages", { keyPath: "id" });
+          s.createIndex("peer", "peer", { unique: false });
+        }
+        if (!d.objectStoreNames.contains("contacts")) d.createObjectStore("contacts", { keyPath: "number" });
+        if (!d.objectStoreNames.contains("recents")) d.createObjectStore("recents", { keyPath: "id" });
+        if (!d.objectStoreNames.contains("voicemails")) d.createObjectStore("voicemails", { keyPath: "id" });
+        if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs", { keyPath: "key" });
+      };
+      req.onsuccess = () => { idb = req.result; resolve(idb); };
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  const dbPut = (store, val) => new Promise(res => {
+    if (!idb) return res();
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).put(val);
+    tx.oncomplete = () => res();
+    tx.onerror = () => res();
+  });
+  const dbGet = (store, key) => new Promise(res => {
+    if (!idb) return res(null);
+    const tx = idb.transaction(store, "readonly");
+    const r = tx.objectStore(store).get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  });
+  const dbAll = (store) => new Promise(res => {
+    if (!idb) return res([]);
+    const tx = idb.transaction(store, "readonly");
+    const r = tx.objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => res([]);
+  });
+  const dbClear = (store) => new Promise(res => {
+    if (!idb) return res();
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).clear();
+    tx.oncomplete = () => res();
+  });
+  const dbDelete = (store, key) => new Promise(res => {
+    if (!idb) return res();
+    const tx = idb.transaction(store, "readwrite");
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res();
+  });
+  const getMsgsLocal = (peer) => new Promise(res => {
+    if (!idb) return res([]);
+    const tx = idb.transaction("messages", "readonly");
+    const r = tx.objectStore("messages").index("peer").getAll(peer);
+    r.onsuccess = () => res((r.result || []).sort((a, b) => a.ts - b.ts));
+    r.onerror = () => res([]);
+  });
+
+  // ---------- Render Helpers ----------
   window.renderRecents = async () => {
     const items = (await dbAll("recents")).sort((a, b) => b.ts - a.ts);
     const el = document.getElementById("recents-list");
@@ -623,7 +196,7 @@
         <button class="icon-btn" onclick="event.stopPropagation(); activePeer='${r.number}'; startCall(${!!r.video})">📞</button>
       </div>`).join("");
   };
-  window.clearRecents = async () => { await dbClear("recents"); renderRecents(); };
+  window.clearRecents = async () => { await dbClear("recents"); window.renderRecents(); };
 
   window.renderContacts = async () => {
     const q = (document.getElementById("search-input").value || "").toLowerCase();
@@ -667,23 +240,11 @@
         <div class="user-info">
           <div class="avatar">${(u?.name||c.name)[0].toUpperCase()}</div>
           <div><div style="font-weight:600;">${u?.name||c.name}</div>
-          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${c.number} · ${u?.online?'Online':'Offline'}</div></div>
+          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${u?.number || c.number} · ${u?.online?'Online':'Offline'}</div></div>
         </div>
         <span class="small">Open →</span>
       </div>`;
     }).join("");
-  };
-
-  window.openChat = async (number, name) => {
-    activePeer = number;
-    await dbPut("contacts", { number, name });
-    document.getElementById("chat-peer-name").textContent = name;
-    updatePeerHeader();
-    switchTab("chat");
-    await renderMessages();
-    if (allUsers[number]?.online && (!dataChannel || dataChannel.readyState !== "open")) {
-      initPeerConnection(number, true, false, false);
-    }
   };
 
   function updatePeerHeader() {
@@ -701,18 +262,104 @@
     const box = document.getElementById("messages");
     const msgs = await getMsgsLocal(activePeer);
     box.innerHTML = msgs.map(m => `
-      <div class="msg ${m.from === me.number ? 'me' : 'them'}">
+      <div class="msg ${m.from === me?.number ? 'me' : 'them'}">
         <div>${m.text}</div>
         <div class="meta">${m.via === 'p2p' ? 'P2P' : 'Ephemeral'} · ${new Date(m.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
       </div>`).join("");
     box.scrollTop = box.scrollHeight;
   }
 
+  window.openChat = async (number, name) => {
+    activePeer = number;
+    await dbPut("contacts", { number, name });
+    document.getElementById("chat-peer-name").textContent = name;
+    updatePeerHeader();
+    window.switchTab("chat");
+    await renderMessages();
+    if (allUsers[number]?.online && (!dataChannel || dataChannel.readyState !== "open")) {
+      initPeerConnection(number, true, false, false);
+    }
+  };
+
+  // ---------- Auth & Firebase Session ----------
+  window.signIn = async () => {
+    const name = document.getElementById("input-name").value.trim();
+    const number = document.getElementById("input-number").value.replace(/\D/g, "");
+    const errEl = document.getElementById("auth-error");
+    if (!name) return errEl.textContent = "Please enter your name.";
+    if (number.length !== 10) return errEl.textContent = "Enter exactly 10 digits.";
+
+    errEl.textContent = "Checking number...";
+    const userRef = ref(db, `users/${number}`);
+    const snap = await get(userRef);
+
+    if (snap.exists() && snap.val().deviceId !== deviceId) {
+      errEl.textContent = "This 10-digit number is already taken. Please pick another.";
+      return;
+    }
+
+    const claimedAt = snap.exists() ? (snap.val().claimedAt || Date.now()) : Date.now();
+    me = { name, number, claimedAt, deviceId };
+    localStorage.setItem("p2p_me", JSON.stringify(me));
+    await set(userRef, { name, number, online: true, lastSeen: Date.now(), claimedAt, deviceId });
+    document.getElementById("auth-screen").style.display = "none";
+    startSession();
+  };
+
+  function startSession() {
+    if (!me?.number) return;
+    document.getElementById("header-me").textContent = `${me.name} · ${me.number}`;
+    const myRef = ref(db, `users/${me.number}`);
+    update(myRef, { online: true, lastSeen: Date.now() }).catch(() => {});
+    onDisconnect(myRef).update({ online: false, lastSeen: Date.now() });
+
+    onValue(myRef, (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.val();
+      if (d.deviceId && d.deviceId !== deviceId && (me.claimedAt || 0) >= (d.claimedAt || 0)) {
+        alert("Another user already owns this 10-digit number. Please choose a new one.");
+        window.openAuthReset();
+      }
+    });
+
+    onValue(ref(db, "users"), (snap) => {
+      allUsers = snap.val() || {};
+      window.renderContacts();
+      window.renderChats();
+      updateDialDisplay();
+      if (activePeer) updatePeerHeader();
+    });
+
+    onChildAdded(ref(db, `mailbox/${me.number}`), async (snap) => {
+      const msg = snap.val();
+      if (!msg) return;
+      await dbPut("messages", {
+        id: snap.key, peer: msg.from, from: msg.from,
+        text: msg.text, ts: msg.ts || Date.now(), via: "relay"
+      });
+      await dbPut("contacts", { number: msg.from, name: allUsers[msg.from]?.name || msg.from });
+      await remove(ref(db, `mailbox/${me.number}/${snap.key}`));
+      if (activePeer === msg.from) renderMessages();
+      window.renderChats();
+    });
+
+    onChildAdded(ref(db, `signals/${me.number}`), async (snap) => {
+      const sig = snap.val();
+      await remove(ref(db, `signals/${me.number}/${snap.key}`));
+      if (!sig) return;
+      await handleSignal(sig);
+    });
+
+    window.renderChats();
+    window.renderRecents();
+    renderVoicemails();
+  }
+
   // ---------- Messaging ----------
   window.sendMessage = async () => {
     const input = document.getElementById("msg-input");
     const text = input.value.trim();
-    if (!text || !activePeer) return;
+    if (!text || !activePeer || !me) return;
     input.value = "";
     const msgId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     const payload = { id: msgId, from: me.number, text, ts: Date.now() };
@@ -726,7 +373,7 @@
     await renderMessages();
   };
 
-  // ---------- Answering Machine & Voicemail (Local Only) ----------
+  // ---------- Answering Machine & Voicemail ----------
   window.saveAMSettings = () => {
     amSettings = {
       enabled: document.getElementById("am-enabled").checked,
@@ -764,8 +411,7 @@
   window.playGreetingPreview = async () => {
     const g = await dbGet("blobs", "greeting");
     if (!g) return alert("Record a greeting first.");
-    const audio = new Audio(URL.createObjectURL(g.blob));
-    audio.play();
+    new Audio(URL.createObjectURL(g.blob)).play();
   };
 
   window.deleteGreeting = async () => {
@@ -787,9 +433,39 @@
       </div>`).join("");
   }
 
-  // ---------- WebRTC Calling & Signaling ----------
+  // ---------- WebRTC Calling ----------
   function sendSignal(to, data) {
     return push(ref(db, `signals/${to}`), { from: me.number, ...data });
+  }
+
+  function setupDataChannel(ch) {
+    dataChannel = ch;
+    ch.binaryType = "arraybuffer";
+    ch.onopen = () => updatePeerHeader();
+    ch.onclose = () => updatePeerHeader();
+    ch.onmessage = async (e) => {
+      if (typeof e.data === "string") {
+        const msg = JSON.parse(e.data);
+        if (msg.type === "chat") {
+          await dbPut("messages", { ...msg.payload, peer: msg.payload.from, via: "p2p" });
+          if (activePeer === msg.payload.from) renderMessages();
+          window.renderChats();
+        } else if (msg.type === "file-meta") {
+          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
+        }
+      } else {
+        incomingFile.chunks.push(e.data);
+        incomingFile.received += e.data.byteLength;
+        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
+          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = incomingFile.meta.name; a.click();
+          await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: activePeer, text: `Received file (P2P): ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p" });
+          renderMessages();
+          incomingFile = { meta: null, chunks: [], received: 0 };
+        }
+      }
+    };
   }
 
   async function initPeerConnection(peerNumber, createOffer, withAudio, withVideo) {
@@ -826,7 +502,7 @@
   }
 
   window.startCall = async (withVideo) => {
-    if (!activePeer) return;
+    if (!activePeer || !me) return;
     await dbPut("recents", { id: "r_" + Date.now(), number: activePeer, name: allUsers[activePeer]?.name || activePeer, dir: "Outgoing", video: withVideo, ts: Date.now() });
     await initPeerConnection(activePeer, true, true, withVideo);
   };
@@ -850,13 +526,11 @@
     const sig = pendingOffer; pendingOffer = null;
     activePeer = sig.from;
 
-    // Auto-answer over WebRTC and stream local greeting audio track
     const g = await dbGet("blobs", "greeting");
     if (pc) { try { pc.close(); } catch(e){} }
     pc = new RTCPeerConnection(rtcConfig);
     pc.onicecandidate = (e) => { if (e.candidate) sendSignal(sig.from, { type: "ice", candidate: e.candidate.toJSON() }); };
 
-    // Capture incoming caller audio as local voicemail
     pc.ontrack = (e) => {
       vmChunks = [];
       const stream = e.streams[0];
@@ -946,37 +620,6 @@
     }
   }
 
-  // ---------- P2P DataChannel & File Transfer ----------
-  function setupDataChannel(ch) {
-    dataChannel = ch;
-    ch.binaryType = "arraybuffer";
-    ch.onopen = () => updatePeerHeader();
-    ch.onclose = () => updatePeerHeader();
-    ch.onmessage = async (e) => {
-      if (typeof e.data === "string") {
-        const msg = JSON.parse(e.data);
-        if (msg.type === "chat") {
-          await dbPut("messages", { ...msg.payload, peer: msg.payload.from, via: "p2p" });
-          if (activePeer === msg.payload.from) renderMessages();
-          renderChats();
-        } else if (msg.type === "file-meta") {
-          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
-        }
-      } else {
-        incomingFile.chunks.push(e.data);
-        incomingFile.received += e.data.byteLength;
-        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
-          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob); a.download = incomingFile.meta.name; a.click();
-          await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: activePeer, text: `Received file (P2P): ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p" });
-          renderMessages();
-          incomingFile = { meta: null, chunks: [], received: 0 };
-        }
-      }
-    };
-  }
-
   window.sendFileP2P = async (file) => {
     if (!file || !activePeer) return;
     if (!dataChannel || dataChannel.readyState !== "open") {
@@ -990,6 +633,16 @@
     await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: me.number, text: `Sent file (P2P): ${file.name}`, ts: Date.now(), via: "p2p" });
     renderMessages();
   };
+
+  // ---------- Boot ----------
+  document.getElementById("am-enabled").checked = !!amSettings.enabled;
+  document.getElementById("am-timeout").value = amSettings.timeout || 15;
+
+  openDB().then(async () => {
+    await updateGreetingStatus();
+    if (me && me.number && me.name) {
+      document.getElementById("auth-screen").style.display = "none";
+      startSession();
+    }
+  });
 </script>
-</body>
-</html>
