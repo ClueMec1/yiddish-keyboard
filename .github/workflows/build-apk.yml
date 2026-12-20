@@ -1,4 +1,4 @@
-name: Build P2P Connect APK
+name: Build P2P Phone APK
 
 on:
   push:
@@ -32,12 +32,11 @@ jobs:
           SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
           mkdir -p "$SDK_DIR/licenses"
           yes | sdkmanager --sdk_root="$SDK_DIR" --licenses > /dev/null || true
-          ls -la "$SDK_DIR/licenses"
 
-      - name: Scaffold Android WebView wrapper
+      - name: Scaffold Android Default Phone WebView wrapper
         run: |
           mkdir -p app/src/main/assets
-          mkdir -p app/src/main/java/com/p2pconnect/app
+          mkdir -p app/src/main/java/com/p2pphone/app
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
 
@@ -51,7 +50,7 @@ jobs:
           fi
 
           cat <<'EOF' > settings.gradle
-          rootProject.name = "P2PConnect"
+          rootProject.name = "P2PPhone"
           include ':app'
           EOF
 
@@ -79,11 +78,11 @@ jobs:
           }
 
           android {
-            namespace 'com.p2pconnect.app'
+            namespace 'com.p2pphone.app'
             compileSdk 34
 
             defaultConfig {
-              applicationId "com.p2pconnect.app"
+              applicationId "com.p2pphone.app"
               minSdk 24
               targetSdk 34
               versionCode 1
@@ -91,12 +90,8 @@ jobs:
             }
 
             buildTypes {
-              release {
-                minifyEnabled false
-              }
-              debug {
-                minifyEnabled false
-              }
+              debug { minifyEnabled false }
+              release { minifyEnabled false }
             }
 
             compileOptions {
@@ -126,7 +121,7 @@ jobs:
 
           cat <<'EOF' > app/src/main/res/values/strings.xml
           <resources>
-            <string name="app_name">P2P Connect</string>
+            <string name="app_name">P2P Phone</string>
           </resources>
           EOF
 
@@ -135,8 +130,7 @@ jobs:
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:background="#0d0d12">
-
+              android:background="#0b0b10">
             <WebView
                 android:id="@+id/webview"
                 android:layout_width="match_parent"
@@ -152,6 +146,11 @@ jobs:
             <uses-permission android:name="android.permission.CAMERA" />
             <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+            <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+            <uses-permission android:name="android.permission.WAKE_LOCK" />
 
             <uses-feature android:name="android.hardware.camera" android:required="false" />
             <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -165,22 +164,89 @@ jobs:
               <activity
                   android:name=".MainActivity"
                   android:exported="true"
+                  android:launchMode="singleTask"
                   android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
                   <category android:name="android.intent.category.LAUNCHER" />
                 </intent-filter>
+                <intent-filter>
+                  <action android:name="android.intent.action.DIAL" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <data android:scheme="tel" />
+                </intent-filter>
+                <intent-filter>
+                  <action android:name="android.intent.action.DIAL" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                </intent-filter>
               </activity>
+
+              <service
+                  android:name=".PhoneKeepAliveService"
+                  android:exported="false"
+                  android:foregroundServiceType="phoneCall" />
             </application>
           </manifest>
           EOF
 
-          cat <<'EOF' > app/src/main/java/com/p2pconnect/app/MainActivity.java
-          package com.p2pconnect.app;
+          cat <<'EOF' > app/src/main/java/com/p2pphone/app/PhoneKeepAliveService.java
+          package com.p2pphone.app;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.IBinder;
+
+          public class PhoneKeepAliveService extends Service {
+            private static final String CHANNEL_ID = "p2p_phone_bg";
+
+            @Override
+            public void onCreate() {
+              super.onCreate();
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationChannel ch = new NotificationChannel(
+                  CHANNEL_ID, "P2P Phone Background", NotificationManager.IMPORTANCE_LOW
+                );
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                if (nm != null) nm.createNotificationChannel(ch);
+              }
+              Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(this, CHANNEL_ID)
+                : new Notification.Builder(this);
+              Notification n = b
+                .setContentTitle("P2P Phone Active")
+                .setContentText("Ready for incoming Wi-Fi calls")
+                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .build();
+              startForeground(1, n);
+            }
+
+            @Override
+            public int onStartCommand(Intent intent, int flags, int startId) {
+              return START_STICKY;
+            }
+
+            @Override
+            public IBinder onBind(Intent intent) {
+              return null;
+            }
+          }
+          EOF
+
+          cat <<'EOF' > app/src/main/java/com/p2pphone/app/MainActivity.java
+          package com.p2pphone.app;
 
           import android.Manifest;
+          import android.app.role.RoleManager;
+          import android.content.Intent;
           import android.content.pm.PackageManager;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.telecom.TelecomManager;
+          import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
@@ -194,13 +260,15 @@ jobs:
 
           public class MainActivity extends AppCompatActivity {
             private static final int PERM_REQUEST = 1001;
+            private static final int ROLE_DIALER_REQUEST = 2002;
 
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
               setContentView(R.layout.activity_main);
 
-              requestMediaPermissions();
+              requestAppPermissions();
+              startKeepAliveService();
 
               WebView webView = findViewById(R.id.webview);
               WebSettings settings = webView.getSettings();
@@ -210,6 +278,13 @@ jobs:
               settings.setMediaPlaybackRequiresUserGesture(false);
               settings.setAllowFileAccessFromFileURLs(true);
               settings.setAllowUniversalAccessFromFileURLs(true);
+
+              webView.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public void requestDefaultDialer() {
+                  runOnUiThread(() -> promptDefaultDialer());
+                }
+              }, "AndroidBridge");
 
               webView.setWebViewClient(new WebViewClient());
               webView.setWebChromeClient(new WebChromeClient() {
@@ -222,15 +297,39 @@ jobs:
               webView.loadUrl("file:///android_asset/index.html");
             }
 
-            private void requestMediaPermissions() {
-              String[] needed = {
-                Manifest.permission.CAMERA,
-                Manifest.permission.RECORD_AUDIO
-              };
+            private void startKeepAliveService() {
+              Intent i = new Intent(this, PhoneKeepAliveService.class);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(i);
+              } else {
+                startService(i);
+              }
+            }
+
+            private void promptDefaultDialer() {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                RoleManager rm = getSystemService(RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                  startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), ROLE_DIALER_REQUEST);
+                }
+              } else {
+                Intent intent = new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER);
+                intent.putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, getPackageName());
+                startActivity(intent);
+              }
+            }
+
+            private void requestAppPermissions() {
+              List<String> perms = new ArrayList<>();
+              perms.add(Manifest.permission.CAMERA);
+              perms.add(Manifest.permission.RECORD_AUDIO);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                perms.add(Manifest.permission.POST_NOTIFICATIONS);
+              }
               List<String> missing = new ArrayList<>();
-              for (String perm : needed) {
-                if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
-                  missing.add(perm);
+              for (String p : perms) {
+                if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
+                  missing.add(p);
                 }
               }
               if (!missing.isEmpty()) {
@@ -253,5 +352,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: p2p-connect-apk
+          name: p2p-phone-apk
           path: app/build/outputs/apk/debug/app-debug.apk
