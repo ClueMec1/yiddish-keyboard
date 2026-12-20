@@ -33,12 +33,17 @@ jobs:
           mkdir -p "$SDK_DIR/licenses"
           yes | sdkmanager --sdk_root="$SDK_DIR" --licenses > /dev/null || true
 
-      - name: Scaffold Android Default Phone WebView wrapper
+      - name: Scaffold Android Default Phone WebView wrapper + custom icon
         run: |
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/p2pphone/app
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/mipmap-mdpi \
+                   app/src/main/res/mipmap-hdpi \
+                   app/src/main/res/mipmap-xhdpi \
+                   app/src/main/res/mipmap-xxhdpi \
+                   app/src/main/res/mipmap-xxxhdpi
 
           if [ -f "index.html" ]; then
             cp index.html app/src/main/assets/index.html
@@ -48,6 +53,96 @@ jobs:
             echo "Missing index.html at repo root or www/index.html"
             exit 1
           fi
+
+          python3 - <<'PYEOF'
+          import struct, zlib
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          def write_png(path, width, height, rgba_bytes):
+              def chunk(tag, data):
+                  crc = zlib.crc32(tag + data) & 0xffffffff
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", crc)
+              raw = bytearray()
+              stride = width * 4
+              for y in range(height):
+                  raw.append(0)
+                  start = y * stride
+                  raw.extend(rgba_bytes[start:start + stride])
+              ihdr = struct.pack("!IIBBBBB", width, height, 8, 6, 0, 0, 0)
+              idat = zlib.compress(bytes(raw), level=9)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+              with open(path, "wb") as f:
+                  f.write(png)
+
+          def render_icon(size, round_mask=False):
+              try:
+                  from PIL import Image, ImageDraw
+                  img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  px = img.load()
+                  for y in range(size):
+                      for x in range(size):
+                          t = (x + y) / (2.0 * max(1, size - 1))
+                          r = int(255 * (1 - t) + 255 * t)
+                          g = int(122 * (1 - t) + 46 * t)
+                          b = int(24 * (1 - t) + 134 * t)
+                          px[x, y] = (r, g, b, 255)
+                  mask = Image.new("L", (size, size), 0)
+                  mdraw = ImageDraw.Draw(mask)
+                  radius = size // 2 if round_mask else int(size * 0.22)
+                  mdraw.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=255)
+                  img.putalpha(mask)
+
+                  cx, cy = size / 2.0, size / 2.0
+                  w, h = size * 0.48, size * 0.20
+                  handset = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                  hdraw = ImageDraw.Draw(handset)
+                  hdraw.rounded_rectangle(
+                      [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2],
+                      radius=max(3, int(h / 2)),
+                      fill=(255, 255, 255, 255),
+                  )
+                  handset = handset.rotate(-35, resample=Image.BICUBIC, center=(cx, cy))
+                  img = Image.alpha_composite(img, handset)
+                  return size, size, img.tobytes()
+              except Exception:
+                  buf = bytearray(size * size * 4)
+                  cx = cy = (size - 1) / 2.0
+                  rad = size * 0.48
+                  for y in range(size):
+                      for x in range(size):
+                          dx, dy = x - cx, y - cy
+                          inside = (dx * dx + dy * dy) <= rad * rad if round_mask else (
+                              abs(dx) <= rad and abs(dy) <= rad
+                          )
+                          idx = (y * size + x) * 4
+                          if not inside:
+                              buf[idx:idx + 4] = b"\x00\x00\x00\x00"
+                              continue
+                          t = (x + y) / (2.0 * max(1, size - 1))
+                          r = int(255 * (1 - t) + 255 * t)
+                          g = int(122 * (1 - t) + 46 * t)
+                          b = int(24 * (1 - t) + 134 * t)
+                          u = (dx * 0.82 - dy * 0.57)
+                          v = (dx * 0.57 + dy * 0.82)
+                          if abs(u) <= size * 0.22 and abs(v) <= size * 0.09:
+                              buf[idx:idx + 4] = b"\xff\xff\xff\xff"
+                          else:
+                              buf[idx:idx + 4] = bytes([r, g, b, 255])
+                  return size, size, bytes(buf)
+
+          for folder, sz in sizes.items():
+              w, h, sq = render_icon(sz, round_mask=False)
+              write_png(f"app/src/main/res/{folder}/ic_launcher.png", w, h, sq)
+              w, h, rd = render_icon(sz, round_mask=True)
+              write_png(f"app/src/main/res/{folder}/ic_launcher_round.png", w, h, rd)
+          PYEOF
 
           cat <<'EOF' > settings.gradle
           rootProject.name = "P2PPhone"
@@ -85,8 +180,8 @@ jobs:
               applicationId "com.p2pphone.app"
               minSdk 24
               targetSdk 34
-              versionCode 1
-              versionName "1.0.0"
+              versionCode 4
+              versionName "1.0.3"
             }
 
             buildTypes {
@@ -157,6 +252,8 @@ jobs:
 
             <application
                 android:allowBackup="true"
+                android:icon="@mipmap/ic_launcher"
+                android:roundIcon="@mipmap/ic_launcher_round"
                 android:label="@string/app_name"
                 android:usesCleartextTraffic="true"
                 android:theme="@style/Theme.AppCompat.NoActionBar">
@@ -219,7 +316,7 @@ jobs:
               Notification n = b
                 .setContentTitle("P2P Phone Active")
                 .setContentText("Ready for incoming Wi-Fi calls")
-                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .build();
               startForeground(1, n);
             }
