@@ -1,1001 +1,671 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>P2P Phone</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Sleep Cycle Alarm</title>
 <style>
   :root {
-    --bg: #0b0b10;
-    --card: #15151e;
-    --card-2: #1f1f2c;
-    --text: #f5f5f7;
-    --muted: #8c8c9e;
-    --grad: linear-gradient(135deg, #ff7a18 0%, #ff2e86 100%);
-    --green: #22c55e;
-    --red: #ef4444;
-    --border: rgba(255,255,255,0.08);
+    --bg: #08080a;
+    --surface: #121216;
+    --surface-2: #1c1c22;
+    --border: #2a2a33;
+    --text: #f3f4f6;
+    --text-dim: #9ca3af;
+    --red: #ff2a2a;
+    --red-dim: #991b1b;
+    --red-glow: rgba(255, 42, 42, 0.35);
+    --amber: #f59e0b;
+    --green: #10b981;
+    --radius: 16px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
-    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); min-height: 100vh; overflow-x: hidden; line-height: 1.4;
   }
-  .btn {
-    background: var(--grad); color: #fff; border: none; border-radius: 14px;
-    padding: 12px 18px; font-weight: 700; font-size: 15px; cursor: pointer;
-    transition: transform .08s, opacity .15s;
+  body.night-mode { overflow: hidden; background: #000; }
+  .app {
+    max-width: 540px; margin: 0 auto;
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .btn:active { transform: scale(.97); opacity: .88; }
-  .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-  .btn.danger { background: var(--red); }
-  input, textarea {
-    width: 100%; background: var(--card-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
-    font-size: 15px; outline: none; font-family: inherit;
-  }
-  input:focus, textarea:focus { border-color: #ff4b6e; }
-
-  /* Auth Screen */
-  #auth-screen {
-    position: fixed; inset: 0; background: var(--bg); z-index: 200;
-    display: flex; flex-direction: column; justify-content: center; padding: 24px;
-  }
-  .auth-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 24px; padding: 28px 22px; max-width: 400px; width: 100%; margin: auto;
-  }
-  .logo {
-    font-size: 28px; font-weight: 800; background: var(--grad);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
-  }
-  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.45; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-
-  /* Header */
-  header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
-  }
-  header .title { font-weight: 800; font-size: 18px; }
-  header .me { font-size: 12px; color: var(--muted); }
-  .header-actions { display: flex; gap: 6px; }
-  .icon-btn {
-    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 7px 10px; font-size: 13px; cursor: pointer;
-  }
-
-  /* Views */
-  main { flex: 1; overflow-y: auto; padding: 14px; display: none; }
-  main.active { display: block; }
-
-  /* Keypad View */
-  #view-keypad.active {
-    display: flex; flex-direction: column; justify-content: space-between; padding: 16px 22px 12px;
-  }
-  .dial-display-wrap {
-    text-align: center; padding: 10px 0 6px; min-height: 76px;
-    display: flex; flex-direction: column; justify-content: center;
-  }
-  #dial-display {
-    font-size: 32px; font-weight: 700; letter-spacing: 2px; min-height: 40px;
-  }
-  #dial-match { font-size: 13px; color: var(--green); min-height: 18px; margin-top: 2px; }
-  .keypad-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    max-width: 340px; width: 100%; margin: 0 auto;
-  }
-  .key {
-    background: var(--card); border: 1px solid var(--border); border-radius: 50%;
-    aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    cursor: pointer; user-select: none; max-height: 78px; width: 78px; margin: 0 auto;
-    transition: background .1s, transform .08s;
-  }
-  .key:active { background: var(--card-2); transform: scale(.94); }
-  .key .num { font-size: 26px; font-weight: 600; line-height: 1; }
-  .key .letters { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; margin-top: 3px; }
-  .dial-actions {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center;
-    max-width: 320px; width: 100%; margin: 16px auto 6px; gap: 12px;
-  }
-  .call-fab {
-    width: 68px; height: 68px; border-radius: 50%; background: var(--green);
-    color: #fff; border: none; font-size: 28px; display: flex; align-items: center; justify-content: center;
-    margin: 0 auto; cursor: pointer; box-shadow: 0 6px 20px rgba(34,197,94,.35);
-  }
-  .call-fab:active { transform: scale(.94); }
-  .sub-fab {
-    width: 48px; height: 48px; border-radius: 50%; background: var(--card-2);
-    border: 1px solid var(--border); color: var(--text); font-size: 18px;
-    margin: 0 auto; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  }
-
-  /* Cards & Lists */
+  header { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red-glow); }
+  .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em; }
+  .header-actions { display: flex; gap: 8px; }
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .user-card {
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { margin: 0; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 700; }
+  .clock-card { align-items: center; text-align: center; background: radial-gradient(circle at center, #1a0b0d 0%, var(--surface) 75%); padding: 20px 16px; }
+  .led-time { font-family: var(--font-mono); font-size: clamp(2.8rem, 12vw, 4rem); font-weight: 700; color: var(--red); text-shadow: 0 0 18px var(--red-glow); letter-spacing: 0.04em; line-height: 1.05; }
+  .led-meta { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.9rem; color: var(--text-dim); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); }
+  .badge.active { background: rgba(255, 42, 42, 0.16); border-color: var(--red); color: #ff6b6b; }
+  .badge.best { background: rgba(16, 185, 129, 0.16); border-color: var(--green); color: #34d399; }
+  button, .btn-label {
+    font-family: inherit; font-size: 0.95rem; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface-2); color: var(--text);
+    padding: 12px 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    min-height: 46px; user-select: none;
   }
-  .user-info { display: flex; align-items: center; gap: 12px; }
-  .avatar {
-    width: 42px; height: 42px; border-radius: 50%; background: var(--grad);
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
+  button:active, .btn-label:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.82rem; border-radius: 10px; }
+  .btn-primary { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 4px 16px rgba(255, 42, 42, 0.25); }
+  .btn-primary:hover { background: #e02020; }
+  .btn-ghost { background: transparent; border-color: var(--border); }
+  .btn-danger { background: rgba(255, 42, 42, 0.14); border-color: rgba(255, 42, 42, 0.4); color: #ff6b6b; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-row > * { flex: 1; min-width: 110px; }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
+  .segmented button { min-height: 40px; border: none; background: transparent; color: var(--text-dim); border-radius: 9px; padding: 8px; font-size: 0.88rem; }
+  .segmented button.selected { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { font-size: 0.82rem; color: var(--text-dim); font-weight: 600; }
+  input[type="time"], input[type="number"], select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); padding: 11px 12px;
+    font-size: 1rem; font-family: var(--font-mono); min-height: 46px; color-scheme: dark;
   }
-  .dot {
-    width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px;
-    background: var(--muted);
-  }
-  .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .small { font-size: 12px; color: var(--muted); }
-  .badge {
-    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px;
-    background: var(--card-2); color: var(--muted); margin-left: 6px;
-  }
-  .badge.p2p { background: rgba(34,197,94,.18); color: var(--green); }
-
-  /* Chat View */
-  #chat-view { display: none; flex-direction: column; height: 100%; padding: 0; }
-  #chat-view.active { display: flex; }
-  .chat-top {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
-  }
-  .chat-actions { display: flex; gap: 6px; }
-  .messages {
-    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
-  }
-  .msg {
-    max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4;
-    word-wrap: break-word;
-  }
-  .msg.me { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
-  .msg.them { align-self: flex-start; background: var(--card-2); border-bottom-left-radius: 4px; }
-  .msg .meta { font-size: 10px; opacity: .72; margin-top: 4px; text-align: right; }
-  .chat-input-bar {
-    display: flex; gap: 8px; padding: 10px 12px; background: var(--card);
-    border-top: 1px solid var(--border); align-items: center;
-  }
-
-  /* Incoming / Active Call Overlay */
-  #call-overlay {
-    display: none; position: fixed; inset: 0; background: #07070b; z-index: 150;
-    flex-direction: column; justify-content: space-between; padding: 24px 20px;
-  }
-  #call-overlay.active { display: flex; }
-  #remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
-  #local-video {
-    position: absolute; top: 20px; right: 16px; width: 105px; height: 145px;
-    border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,.35); z-index: 152;
-  }
-  .call-info { position: relative; z-index: 153; text-align: center; margin-top: 32px; }
-  .call-controls {
-    position: relative; z-index: 153; display: flex; justify-content: center; gap: 16px; margin-bottom: 18px;
-  }
-  .call-pill {
-    padding: 14px 22px; border-radius: 99px; border: none; font-weight: 700; font-size: 15px; cursor: pointer;
-    color: #fff;
-  }
-
-  /* Bottom Nav */
-  nav {
-    display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card);
-    border-top: 1px solid var(--border);
-  }
-  nav button {
-    background: none; border: none; color: var(--muted);
-    padding: 10px 2px 12px; font-size: 11px; font-weight: 600; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-  }
-  nav button .ico { font-size: 18px; }
-  nav button.active { color: #ff4b6e; }
+  input[type="range"] { width: 100%; accent-color: var(--red); height: 6px; cursor: pointer; }
+  .switch { position: relative; display: inline-block; width: 56px; height: 32px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: 0.2s; }
+  .slider::before { content: ""; position: absolute; height: 24px; width: 24px; left: 3px; top: 3px; background: #d1d5db; border-radius: 50%; transition: 0.2s; }
+  .switch input:checked + .slider { background: var(--red); border-color: var(--red); box-shadow: 0 0 12px var(--red-glow); }
+  .switch input:checked + .slider::before { transform: translateX(24px); background: #fff; }
+  .cycle-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cycle-btn { flex-direction: column; align-items: flex-start; padding: 12px; gap: 3px; text-align: left; min-height: 76px; background: var(--bg); border: 1px solid var(--border); }
+  .cycle-btn.best-cycle { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.07); }
+  .cycle-btn.selected { border-color: var(--red); background: rgba(255, 42, 42, 0.1); }
+  .cycle-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-dim); }
+  .cycle-time { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; color: var(--text); }
+  .cycle-dur { font-size: 0.75rem; color: var(--text-dim); }
+  .countdown-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .countdown-val { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; color: var(--red); }
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .history-item { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-dim); background: var(--bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
+  .status-banner { font-size: 0.82rem; padding: 9px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; display: none; }
+  .status-banner.show { display: block; }
+  .status-banner.ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+  .file-input { display: none; }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+  .ring-overlay { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at center, #3b0808 0%, #050506 80%); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; text-align: center; }
+  .ring-overlay.active { display: flex; }
+  .ring-time { font-family: var(--font-mono); font-size: clamp(3.5rem, 16vw, 6.5rem); font-weight: 800; color: var(--red); text-shadow: 0 0 28px var(--red-glow); animation: pulse 1.2s infinite; }
+  .ring-actions { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 340px; }
+  .ring-actions button { min-height: 62px; font-size: 1.15rem; border-radius: 16px; }
+  .night-overlay { position: fixed; inset: 0; z-index: 90; background: #000000; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; touch-action: manipulation; }
+  .night-overlay.active { display: flex; }
+  .night-clock { font-family: var(--font-mono); font-weight: 700; color: #ff1e1e; font-size: clamp(4rem, 23vw, 15rem); line-height: 1; letter-spacing: 0.04em; text-shadow: 0 0 24px rgba(255, 30, 30, 0.35); user-select: none; }
+  .night-alarm-info { margin-top: 16px; font-family: var(--font-mono); font-size: clamp(0.95rem, 3vw, 1.35rem); color: #ff1e1e; opacity: 0.7; letter-spacing: 0.08em; }
+  .night-controls { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(18, 18, 22, 0.85); border: 1px solid #2b1414; border-radius: 14px; padding: 10px 14px; transition: opacity 0.3s; }
+  .night-dim-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 240px; color: #9ca3af; font-size: 0.8rem; }
+  .muted { font-size: 0.8rem; color: var(--text-dim); }
 </style>
 </head>
 <body>
-
-<!-- Sign In -->
-<div id="auth-screen">
-  <div class="auth-card">
-    <div class="logo">P2P Phone</div>
-    <div class="sub">Your Wi-Fi-only family phone. Pick a display name and a 10-digit virtual number. All contacts, chats, greetings, and voicemails stay locally on this phone.</div>
-    <div class="field">
-      <label>Display Name</label>
-      <input id="input-name" type="text" placeholder="e.g. Michael" maxlength="24" />
+<div class="app" id="appRoot">
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <h1>Sleep Cycle Alarm</h1>
     </div>
-    <div class="field">
-      <label>10-Digit Virtual Number</label>
-      <input id="input-number" type="tel" placeholder="5551234567" maxlength="10" />
+    <div class="header-actions">
+      <button type="button" class="btn-sm btn-ghost" id="btnEnterNight" title="Landscape LED Night Mode">Night Mode</button>
     </div>
-    <div id="auth-error" style="color:var(--red); font-size:13px; margin-bottom:10px;"></div>
-    <button class="btn" style="width:100%" onclick="signIn()">Activate Phone</button>
-  </div>
-</div>
-
-<!-- Header -->
-<header>
-  <div>
-    <div class="title" id="header-title">Keypad</div>
-    <div class="me" id="header-me">Not signed in</div>
-  </div>
-  <div class="header-actions">
-    <button class="icon-btn" title="Set Default Phone" onclick="requestDefaultDialer()">📞 Default</button>
-    <button class="icon-btn" onclick="openAuthReset()">ID</button>
-  </div>
-</header>
-
-<!-- Tab 1: Keypad -->
-<main id="view-keypad" class="active">
-  <div class="dial-display-wrap">
-    <div id="dial-display"></div>
-    <div id="dial-match"></div>
-  </div>
-
-  <div class="keypad-grid" id="keypad-grid"></div>
-
-  <div class="dial-actions">
-    <button class="sub-fab" title="Video Call" onclick="dialNumber(true)">🎥</button>
-    <button class="call-fab" title="Voice Call" onclick="dialNumber(false)">📞</button>
-    <button class="sub-fab" title="Backspace" onclick="dialBackspace()">⌫</button>
-  </div>
-</main>
-
-<!-- Tab 2: Recents -->
-<main id="view-recents">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-    <span class="small">Local call log on this device</span>
-    <button class="icon-btn" onclick="clearRecents()">Clear</button>
-  </div>
-  <div id="recents-list"></div>
-</main>
-
-<!-- Tab 3: Contacts & Discover -->
-<main id="view-contacts">
-  <div class="field">
-    <input id="search-input" type="text" placeholder="Search 10-digit number or name..." oninput="renderContacts()" />
-  </div>
-  <div class="small" style="margin:6px 0 8px;">Saved on Phone</div>
-  <div id="saved-contacts-list"></div>
-  <div class="small" style="margin:14px 0 8px;">Discover Directory (Online / Offline)</div>
-  <div id="discover-list"></div>
-</main>
-
-<!-- Tab 4: Chats -->
-<main id="view-chats">
-  <div id="chats-list"></div>
-</main>
-
-<!-- Tab 5: Answering Machine & Voicemail -->
-<main id="view-voicemail">
-  <div class="card">
-    <div style="font-weight:700; margin-bottom:4px;">Answering Machine (WebRTC Auto-Answer)</div>
-    <div class="small" style="margin-bottom:12px;">If you don't answer within the timeout, this phone auto-answers and streams your local greeting over WebRTC, then records the caller's voicemail locally.</div>
-    <div class="field" style="display:flex; align-items:center; justify-content:space-between;">
-      <label style="margin:0;">Enable Auto-Answer Greeting</label>
-      <input id="am-enabled" type="checkbox" style="width:auto;" onchange="saveAMSettings()" />
+  </header>
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+  <section class="card clock-card" aria-label="Current Time">
+    <div class="led-time" id="liveClock">00:00:00</div>
+    <div class="led-meta">
+      <span id="liveDate">--</span>
+      <span class="badge" id="wakeLockBadge">Wake Lock: Off</span>
     </div>
-    <div class="field">
-      <label>Ring timeout before answering (seconds)</label>
-      <input id="am-timeout" type="number" min="5" max="60" value="15" onchange="saveAMSettings()" />
+  </section>
+  <section class="card" aria-label="Alarm Settings">
+    <div class="card-header">
+      <h2 class="card-title">Alarm Clock</h2>
+      <label class="switch" aria-label="Enable alarm">
+        <input type="checkbox" id="alarmEnabled">
+        <span class="slider"></span>
+      </label>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn secondary" id="btn-rec-greeting" onclick="toggleRecordGreeting()">● Record Greeting</button>
-      <button class="btn secondary" onclick="playGreetingPreview()">▶ Play</button>
-      <button class="btn secondary" onclick="deleteGreeting()">Delete</button>
-    </div>
-    <div id="greeting-status" class="small" style="margin-top:8px;">No custom greeting saved.</div>
-  </div>
-
-  <div class="small" style="margin:8px 0;">Saved Voicemails (Local Bin)</div>
-  <div id="voicemail-list"></div>
-</main>
-
-<!-- Active Chat View -->
-<main id="chat-view">
-  <div class="chat-top">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <button class="icon-btn" onclick="switchTab('chats')">←</button>
-      <div>
-        <div style="font-weight:700;" id="chat-peer-name">Peer</div>
-        <div class="small">
-          <span id="chat-peer-status">Offline</span>
-          <span class="badge" id="p2p-badge">Relay</span>
-        </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="alarmTime">Alarm Time</label>
+        <input type="time" id="alarmTime" value="07:00">
+      </div>
+      <div class="field">
+        <label for="snoozeMins">Snooze (min)</label>
+        <select id="snoozeMins">
+          <option value="5">5 min</option>
+          <option value="9" selected>9 min</option>
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+        </select>
       </div>
     </div>
-    <div class="chat-actions">
-      <button class="icon-btn" onclick="startCall(false)">📞</button>
-      <button class="icon-btn" onclick="startCall(true)">🎥</button>
-      <button class="icon-btn" onclick="document.getElementById('file-picker').click()">📎</button>
-      <input type="file" id="file-picker" style="display:none" onchange="sendFileP2P(this.files[0])" />
+    <div class="countdown-box">
+      <span class="muted" id="countdownLabel">Alarm disabled</span>
+      <span class="countdown-val" id="countdownVal">--:--:--</span>
     </div>
-  </div>
-  <div class="messages" id="messages"></div>
-  <div class="chat-input-bar">
-    <input id="msg-input" type="text" placeholder="Message..." onkeydown="if(event.key==='Enter') sendMessage()" />
-    <button class="btn" onclick="sendMessage()">Send</button>
-  </div>
-</main>
-
-<!-- Incoming / Active Call Overlay -->
-<div id="call-overlay">
-  <video id="remote-video" autoplay playsinline></video>
-  <video id="local-video" autoplay playsinline muted></video>
-  <div class="call-info">
-    <div id="call-peer-label" style="font-size:26px; font-weight:800;">Calling...</div>
-    <div id="call-state-label" class="small" style="font-size:14px; margin-top:6px;">Connecting P2P...</div>
-  </div>
-  <div class="call-controls" id="call-controls-active">
-    <button class="call-pill" style="background:var(--card-2);" onclick="toggleMute()">Mute</button>
-    <button class="call-pill" style="background:var(--red);" onclick="endCall()">End</button>
-  </div>
-  <div class="call-controls" id="call-controls-incoming" style="display:none;">
-    <button class="call-pill" style="background:var(--green);" onclick="acceptIncomingCall()">Answer</button>
-    <button class="call-pill" style="background:var(--card-2);" onclick="sendToAnsweringMachine()">Voicemail</button>
-    <button class="call-pill" style="background:var(--red);" onclick="declineIncomingCall()">Decline</button>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" id="btnTestAlarm">Test Alarm</button>
+      <button type="button" id="btnQuickNight">LED Clock</button>
+    </div>
+  </section>
+  <section class="card" aria-label="Sleep Cycle Calculator">
+    <div class="card-header">
+      <h2 class="card-title">Sleep Cycle Calculator</h2>
+      <span class="badge best">90m Cycle</span>
+    </div>
+    <div class="segmented" role="tablist">
+      <button type="button" id="modeWake" class="selected" role="tab" aria-selected="true">I want to wake up at</button>
+      <button type="button" id="modeBed" role="tab" aria-selected="false">I'm going to bed at</button>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="calcTime" id="calcTimeLabel">Target Wake-Up Time</label>
+        <input type="time" id="calcTime" value="07:00">
+      </div>
+      <div class="field">
+        <label for="fallAsleepMins">Fall Asleep (min)</label>
+        <input type="number" id="fallAsleepMins" min="0" max="60" value="14">
+      </div>
+    </div>
+    <div class="cycle-grid" id="cycleResults"></div>
+    <div class="muted" id="calcHint">Tap any wake-up option to set your alarm immediately. 5 cycles (7.5h) is highlighted as Best.</div>
+  </section>
+  <section class="card" aria-label="Alarm Sound">
+    <div class="card-header">
+      <h2 class="card-title">Sound & Fade-In</h2>
+      <button type="button" class="btn-sm" id="btnPreviewSound">Preview</button>
+    </div>
+    <div class="field">
+      <label for="soundSelect">Alarm Sound</label>
+      <select id="soundSelect">
+        <option value="chimes">Gentle Chimes (Web Audio)</option>
+        <option value="pulse">Soft Pulse (Web Audio)</option>
+        <option value="bells">Morning Bells (Web Audio)</option>
+        <option value="nature">Nature Pulse (Web Audio)</option>
+        <option value="custom" id="customOption" disabled>Custom Sound (None saved)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fadeDuration">Volume Fade-In: <span id="fadeLabel">60</span> seconds</label>
+      <input type="range" id="fadeDuration" min="60" max="120" step="10" value="60">
+    </div>
+    <div class="btn-row">
+      <label class="btn-label" for="audioUpload">Upload Audio</label>
+      <input class="file-input" type="file" id="audioUpload" accept="audio/*">
+      <button type="button" id="btnRecord">Record Custom</button>
+    </div>
+    <div class="btn-row" id="customManageRow" style="display:none;">
+      <span class="muted" id="customNameLabel" style="align-self:center;">Saved custom sound</span>
+      <button type="button" class="btn-sm btn-danger" id="btnDeleteCustom" style="flex:0 0 auto;">Delete</button>
+    </div>
+  </section>
+  <section class="card" aria-label="Recent Alarm History">
+    <div class="card-header">
+      <h2 class="card-title">Alarm History</h2>
+      <button type="button" class="btn-sm btn-ghost" id="btnClearHistory">Clear</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="muted">No alarms fired yet.</div>
+    </div>
+  </section>
+</div>
+<div class="night-overlay" id="nightOverlay" aria-hidden="true">
+  <div class="night-clock" id="nightClock">00:00</div>
+  <div class="night-alarm-info" id="nightAlarmInfo">ALARM OFF</div>
+  <div class="night-controls">
+    <div class="night-dim-wrap">
+      <span>Dim</span>
+      <input type="range" id="nightBrightness" min="0.15" max="1" step="0.05" value="0.75" aria-label="LED brightness">
+    </div>
+    <button type="button" class="btn-sm btn-danger" id="btnExitNight">Exit</button>
   </div>
 </div>
-
-<!-- Bottom Nav -->
-<nav id="bottom-nav">
-  <button id="tab-keypad" class="active" onclick="switchTab('keypad')"><span class="ico">⌨</span>Keypad</button>
-  <button id="tab-recents" onclick="switchTab('recents')"><span class="ico">🕒</span>Recents</button>
-  <button id="tab-contacts" onclick="switchTab('contacts')"><span class="ico">👤</span>Contacts</button>
-  <button id="tab-chats" onclick="switchTab('chats')"><span class="ico">💬</span>Chats</button>
-  <button id="tab-voicemail" onclick="switchTab('voicemail')"><span class="ico">📼</span>Voicemail</button>
-</nav>
-
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    getDatabase, ref, set, get, push, onValue, onChildAdded, remove, onDisconnect, update
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyCm9MwkXtDAT2CUDGrrMIwEUOwwj3DJ6A0",
-    authDomain: "web-rtc-4482c.firebaseapp.com",
-    databaseURL: "https://web-rtc-4482c-default-rtdb.firebaseio.com",
-    projectId: "web-rtc-4482c",
-    storageBucket: "web-rtc-4482c.firebasestorage.app",
-    messagingSenderId: "105275895768",
-    appId: "1:105275895768:web:305740d12e262d57a5ccad",
-    measurementId: "G-9DYKGT2MEJ"
+<div class="ring-overlay" id="ringOverlay" role="alertdialog" aria-modal="true" aria-labelledby="ringTitle">
+  <div class="badge active" id="ringTitle">Alarm Active</div>
+  <div class="ring-time" id="ringTime">07:00</div>
+  <div class="muted" id="ringSub">Volume fading in gently...</div>
+  <div class="ring-actions">
+    <button type="button" id="btnSnooze">Snooze</button>
+    <button type="button" class="btn-primary" id="btnStopAlarm">Stop Alarm</button>
+  </div>
+</div>
+<script>
+(() => {
+  "use strict";
+  const STORAGE_KEY = "sleep_cycle_alarm_state_v1";
+  const DB_NAME = "SleepCycleAlarmDB";
+  const DB_STORE = "customAudio";
+  const MAX_HISTORY = 5;
+  const defaultState = {
+    alarmEnabled: false, alarmTime: "07:00", snoozeMins: 9, snoozeUntil: null,
+    calcMode: "wake", calcTime: "07:00", fallAsleepMins: 14, selectedCycle: 5,
+    sound: "chimes", fadeDuration: 60, nightBrightness: 0.75,
+    customSoundName: null, lastFiredKey: null, history: []
   };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-
-  // ---------- Shared State ----------
-  let idb = null;
-  let allUsers = {};
-  let activePeer = null;
-  let dialBuffer = "";
-  let me = JSON.parse(localStorage.getItem("p2p_me") || "null");
-  let deviceId = localStorage.getItem("p2p_device_id");
-  if (!deviceId) {
-    deviceId = "dev_" + Math.random().toString(36).slice(2, 12) + Date.now();
-    localStorage.setItem("p2p_device_id", deviceId);
+  let state = loadState();
+  let audioCtx = null, masterGain = null, alarmInterval = null, customSourceNode = null, customAudioBuffer = null;
+  let isRinging = false, isPreviewing = false, wakeLock = null, mediaRecorder = null, recordedChunks = [];
+  let isRecording = false, recordTimer = null, recordSeconds = 0;
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    liveClock: $("liveClock"), liveDate: $("liveDate"), wakeLockBadge: $("wakeLockBadge"),
+    statusBanner: $("statusBanner"), alarmEnabled: $("alarmEnabled"), alarmTime: $("alarmTime"),
+    snoozeMins: $("snoozeMins"), countdownLabel: $("countdownLabel"), countdownVal: $("countdownVal"),
+    btnTestAlarm: $("btnTestAlarm"), btnQuickNight: $("btnQuickNight"), btnEnterNight: $("btnEnterNight"),
+    modeWake: $("modeWake"), modeBed: $("modeBed"), calcTimeLabel: $("calcTimeLabel"),
+    calcTime: $("calcTime"), fallAsleepMins: $("fallAsleepMins"), cycleResults: $("cycleResults"),
+    soundSelect: $("soundSelect"), customOption: $("customOption"), fadeDuration: $("fadeDuration"),
+    fadeLabel: $("fadeLabel"), btnPreviewSound: $("btnPreviewSound"), audioUpload: $("audioUpload"),
+    btnRecord: $("btnRecord"), customManageRow: $("customManageRow"), customNameLabel: $("customNameLabel"),
+    btnDeleteCustom: $("btnDeleteCustom"), historyList: $("historyList"), btnClearHistory: $("btnClearHistory"),
+    nightOverlay: $("nightOverlay"), nightClock: $("nightClock"), nightAlarmInfo: $("nightAlarmInfo"),
+    nightBrightness: $("nightBrightness"), btnExitNight: $("btnExitNight"), ringOverlay: $("ringOverlay"),
+    ringTime: $("ringTime"), ringSub: $("ringSub"), btnSnooze: $("btnSnooze"), btnStopAlarm: $("btnStopAlarm")
+  };
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+    } catch { return { ...defaultState }; }
   }
-
-  let amSettings = JSON.parse(localStorage.getItem("p2p_am") || '{"enabled":true,"timeout":15}');
-  let greetingRecorder = null, greetingChunks = [];
-  let ringTimer = null, pendingOffer = null;
-  let vmRecorder = null, vmChunks = [];
-
-  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-  let pc = null, dataChannel = null, localStream = null;
-  let incomingFile = { meta: null, chunks: [], received: 0 };
-
-  // ---------- Safe UI Globals ----------
-  window.requestDefaultDialer = () => {
-    if (window.AndroidBridge && typeof window.AndroidBridge.requestDefaultDialer === "function") {
-      window.AndroidBridge.requestDefaultDialer();
-    } else {
-      alert("Install the compiled APK on Android to open the Default Phone App chooser.");
-    }
-  };
-
-  window.openAuthReset = () => {
-    document.getElementById("auth-screen").style.display = "flex";
-    if (me) {
-      document.getElementById("input-name").value = me.name || "";
-      document.getElementById("input-number").value = me.number || "";
-    }
-  };
-
-  window.switchTab = (tab) => {
-    document.querySelectorAll("main").forEach(m => m.classList.remove("active"));
-    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-    document.getElementById("bottom-nav").style.display = tab === "chat" ? "none" : "grid";
-
-    const titles = { keypad:"Keypad", recents:"Recents", contacts:"Contacts", chats:"Chats", voicemail:"Voicemail", chat:"Chat" };
-    document.getElementById("header-title").textContent = titles[tab] || "P2P Phone";
-    const tabBtn = document.getElementById("tab-" + tab);
-    if (tabBtn) tabBtn.classList.add("active");
-
-    if (tab === "chat") {
-      document.getElementById("chat-view").classList.add("active");
-    } else {
-      const target = document.getElementById("view-" + tab);
-      if (target) target.classList.add("active");
-      if (tab === "recents") window.renderRecents();
-      if (tab === "contacts") window.renderContacts();
-      if (tab === "chats") window.renderChats();
-      if (tab === "voicemail") renderVoicemails();
-    }
-  };
-
-  // ---------- Keypad ----------
-  const KEYS = [
-    ["1",""], ["2","ABC"], ["3","DEF"],
-    ["4","GHI"], ["5","JKL"], ["6","MNO"],
-    ["7","PQRS"], ["8","TUV"], ["9","WXYZ"],
-    ["*",""], ["0","+"], ["#",""]
-  ];
-  document.getElementById("keypad-grid").innerHTML = KEYS.map(([n, l]) =>
-    `<div class="key" onclick="dialPress('${n}')"><div class="num">${n}</div><div class="letters">${l}</div></div>`
-  ).join("");
-
-  function updateDialDisplay() {
-    document.getElementById("dial-display").textContent = dialBuffer;
-    const matchEl = document.getElementById("dial-match");
-    if (dialBuffer.length === 10 && allUsers[dialBuffer]) {
-      const u = allUsers[dialBuffer];
-      matchEl.textContent = `${u.name} · ${u.online ? "Online" : "Offline"}`;
-    } else {
-      matchEl.textContent = "";
-    }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch { showStatus("Could not save settings to localStorage."); }
   }
-
-  window.dialPress = (digit) => {
-    if (dialBuffer.length >= 10) return;
-    dialBuffer += digit;
-    updateDialDisplay();
-  };
-  window.dialBackspace = () => {
-    dialBuffer = dialBuffer.slice(0, -1);
-    updateDialDisplay();
-  };
-  window.dialNumber = async (withVideo) => {
-    const num = dialBuffer.replace(/\D/g, "");
-    if (num.length !== 10) return alert("Enter a 10-digit virtual number.");
-    activePeer = num;
-    await dbPut("contacts", { number: num, name: allUsers[num]?.name || num });
-    await window.startCall(withVideo);
-  };
-
-  // ---------- IndexedDB Helpers ----------
+  let bannerTimeout = null;
+  function showStatus(msg, ok = false) {
+    el.statusBanner.textContent = msg;
+    el.statusBanner.className = "status-banner show" + (ok ? " ok" : "");
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => el.statusBanner.classList.remove("show"), 4500);
+  }
   function openDB() {
-    return new Promise((resolve) => {
-      if (!("indexedDB" in window)) return resolve(null);
-      const req = indexedDB.open("P2PPhoneBin", 2);
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB not supported"));
+      const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = (e) => {
-        const d = e.target.result;
-        if (!d.objectStoreNames.contains("messages")) {
-          const s = d.createObjectStore("messages", { keyPath: "id" });
-          s.createIndex("peer", "peer", { unique: false });
-        }
-        if (!d.objectStoreNames.contains("contacts")) d.createObjectStore("contacts", { keyPath: "number" });
-        if (!d.objectStoreNames.contains("recents")) d.createObjectStore("recents", { keyPath: "id" });
-        if (!d.objectStoreNames.contains("voicemails")) d.createObjectStore("voicemails", { keyPath: "id" });
-        if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs", { keyPath: "key" });
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
       };
-      req.onsuccess = () => { idb = req.result; resolve(idb); };
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
     });
   }
-
-  const dbPut = (store, val) => new Promise(res => {
-    if (!idb) return res();
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).put(val);
-    tx.oncomplete = () => res();
-    tx.onerror = () => res();
-  });
-  const dbGet = (store, key) => new Promise(res => {
-    if (!idb) return res(null);
-    const tx = idb.transaction(store, "readonly");
-    const r = tx.objectStore(store).get(key);
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => res(null);
-  });
-  const dbAll = (store) => new Promise(res => {
-    if (!idb) return res([]);
-    const tx = idb.transaction(store, "readonly");
-    const r = tx.objectStore(store).getAll();
-    r.onsuccess = () => res(r.result || []);
-    r.onerror = () => res([]);
-  });
-  const dbClear = (store) => new Promise(res => {
-    if (!idb) return res();
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).clear();
-    tx.oncomplete = () => res();
-  });
-  const dbDelete = (store, key) => new Promise(res => {
-    if (!idb) return res();
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).delete(key);
-    tx.oncomplete = () => res();
-  });
-  const getMsgsLocal = (peer) => new Promise(res => {
-    if (!idb) return res([]);
-    const tx = idb.transaction("messages", "readonly");
-    const r = tx.objectStore("messages").index("peer").getAll(peer);
-    r.onsuccess = () => res((r.result || []).sort((a, b) => a.ts - b.ts));
-    r.onerror = () => res([]);
-  });
-
-  // ---------- Render Helpers ----------
-  window.renderRecents = async () => {
-    const items = (await dbAll("recents")).sort((a, b) => b.ts - a.ts);
-    const el = document.getElementById("recents-list");
-    if (!items.length) return el.innerHTML = `<div class="small" style="text-align:center; padding:24px;">No recent calls.</div>`;
-    el.innerHTML = items.map(r => `
-      <div class="user-card" onclick="openChat('${r.number}','${(r.name||r.number).replace(/'/g,"")}')">
-        <div class="user-info">
-          <div class="avatar">${(r.name||r.number)[0].toUpperCase()}</div>
-          <div>
-            <div style="font-weight:600;">${r.name || r.number}</div>
-            <div class="small">${r.dir} · ${new Date(r.ts).toLocaleString()}</div>
-          </div>
-        </div>
-        <button class="icon-btn" onclick="event.stopPropagation(); activePeer='${r.number}'; startCall(${!!r.video})">📞</button>
-      </div>`).join("");
-  };
-  window.clearRecents = async () => { await dbClear("recents"); window.renderRecents(); };
-
-  window.renderContacts = async () => {
-    const q = (document.getElementById("search-input").value || "").toLowerCase();
-    const saved = await dbAll("contacts");
-    const savedEl = document.getElementById("saved-contacts-list");
-    const filtSaved = saved.filter(c => c.number.includes(q) || (c.name||"").toLowerCase().includes(q));
-    savedEl.innerHTML = filtSaved.length ? filtSaved.map(c => {
-      const u = allUsers[c.number];
-      return `<div class="user-card" onclick="openChat('${c.number}','${(u?.name||c.name).replace(/'/g,"")}')">
-        <div class="user-info">
-          <div class="avatar">${(u?.name||c.name)[0].toUpperCase()}</div>
-          <div><div style="font-weight:600;">${u?.name||c.name}</div>
-          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${c.number}</div></div>
-        </div>
-        <button class="icon-btn" onclick="event.stopPropagation(); activePeer='${c.number}'; startCall(false)">📞</button>
-      </div>`;
-    }).join("") : `<div class="small">No saved contacts yet.</div>`;
-
-    const dirEl = document.getElementById("discover-list");
-    const dir = Object.values(allUsers).filter(u =>
-      u.number !== me?.number && (u.number.includes(q) || (u.name||"").toLowerCase().includes(q))
-    );
-    dirEl.innerHTML = dir.length ? dir.map(u => `
-      <div class="user-card" onclick="openChat('${u.number}','${(u.name||u.number).replace(/'/g,"")}')">
-        <div class="user-info">
-          <div class="avatar">${(u.name||"?")[0].toUpperCase()}</div>
-          <div><div style="font-weight:600;">${u.name}</div>
-          <div class="small"><span class="dot ${u.online?'online':''}"></span>${u.number} · ${u.online?'Online':'Offline'}</div></div>
-        </div>
-        <button class="btn secondary" style="padding:7px 12px; font-size:12px;">${u.online?'Connect':'Message'}</button>
-      </div>`).join("") : `<div class="small">No users match your search.</div>`;
-  };
-
-  window.renderChats = async () => {
-    const contacts = await dbAll("contacts");
-    const el = document.getElementById("chats-list");
-    if (!contacts.length) return el.innerHTML = `<div class="small" style="text-align:center; padding:24px;">No chats yet. Use Keypad or Contacts.</div>`;
-    el.innerHTML = contacts.map(c => {
-      const u = allUsers[c.number];
-      return `<div class="user-card" onclick="openChat('${c.number}','${(u?.name||c.name).replace(/'/g,"")}')">
-        <div class="user-info">
-          <div class="avatar">${(u?.name||c.name)[0].toUpperCase()}</div>
-          <div><div style="font-weight:600;">${u?.name||c.name}</div>
-          <div class="small"><span class="dot ${u?.online?'online':''}"></span>${u?.number || c.number} · ${u?.online?'Online':'Offline'}</div></div>
-        </div>
-        <span class="small">Open →</span>
-      </div>`;
-    }).join("");
-  };
-
-  function updatePeerHeader() {
-    const u = allUsers[activePeer];
-    document.getElementById("chat-peer-status").textContent = u?.online ? "Online" : "Offline";
-    const badge = document.getElementById("p2p-badge");
-    if (dataChannel && dataChannel.readyState === "open") {
-      badge.textContent = "P2P Direct"; badge.classList.add("p2p");
-    } else {
-      badge.textContent = "Relay"; badge.classList.remove("p2p");
-    }
-  }
-
-  async function renderMessages() {
-    const box = document.getElementById("messages");
-    const msgs = await getMsgsLocal(activePeer);
-    box.innerHTML = msgs.map(m => `
-      <div class="msg ${m.from === me?.number ? 'me' : 'them'}">
-        <div>${m.text}</div>
-        <div class="meta">${m.via === 'p2p' ? 'P2P' : 'Ephemeral'} · ${new Date(m.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
-      </div>`).join("");
-    box.scrollTop = box.scrollHeight;
-  }
-
-  window.openChat = async (number, name) => {
-    activePeer = number;
-    await dbPut("contacts", { number, name });
-    document.getElementById("chat-peer-name").textContent = name;
-    updatePeerHeader();
-    window.switchTab("chat");
-    await renderMessages();
-    if (allUsers[number]?.online && (!dataChannel || dataChannel.readyState !== "open")) {
-      initPeerConnection(number, true, false, false);
-    }
-  };
-
-  // ---------- Auth & Firebase Session ----------
-  window.signIn = async () => {
-    const name = document.getElementById("input-name").value.trim();
-    const number = document.getElementById("input-number").value.replace(/\D/g, "");
-    const errEl = document.getElementById("auth-error");
-    if (!name) return errEl.textContent = "Please enter your name.";
-    if (number.length !== 10) return errEl.textContent = "Enter exactly 10 digits.";
-
-    errEl.textContent = "Checking number...";
-    const userRef = ref(db, `users/${number}`);
-    const snap = await get(userRef);
-
-    if (snap.exists() && snap.val().deviceId !== deviceId) {
-      errEl.textContent = "This 10-digit number is already taken. Please pick another.";
-      return;
-    }
-
-    const claimedAt = snap.exists() ? (snap.val().claimedAt || Date.now()) : Date.now();
-    me = { name, number, claimedAt, deviceId };
-    localStorage.setItem("p2p_me", JSON.stringify(me));
-    await set(userRef, { name, number, online: true, lastSeen: Date.now(), claimedAt, deviceId });
-    document.getElementById("auth-screen").style.display = "none";
-    startSession();
-  };
-
-  function startSession() {
-    if (!me?.number) return;
-    document.getElementById("header-me").textContent = `${me.name} · ${me.number}`;
-    const myRef = ref(db, `users/${me.number}`);
-    update(myRef, { online: true, lastSeen: Date.now() }).catch(() => {});
-    onDisconnect(myRef).update({ online: false, lastSeen: Date.now() });
-
-    onValue(myRef, (snap) => {
-      if (!snap.exists()) return;
-      const d = snap.val();
-      if (d.deviceId && d.deviceId !== deviceId && (me.claimedAt || 0) >= (d.claimedAt || 0)) {
-        alert("Another user already owns this 10-digit number. Please choose a new one.");
-        window.openAuthReset();
-      }
+  async function saveCustomAudio(blob, name) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).put({ blob, name }, "active");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
     });
-
-    onValue(ref(db, "users"), (snap) => {
-      allUsers = snap.val() || {};
-      window.renderContacts();
-      window.renderChats();
-      updateDialDisplay();
-      if (activePeer) updatePeerHeader();
-    });
-
-    onChildAdded(ref(db, `mailbox/${me.number}`), async (snap) => {
-      const msg = snap.val();
-      if (!msg) return;
-      await dbPut("messages", {
-        id: snap.key, peer: msg.from, from: msg.from,
-        text: msg.text, ts: msg.ts || Date.now(), via: "relay"
+  }
+  async function loadCustomAudio() {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get("active");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
       });
-      await dbPut("contacts", { number: msg.from, name: allUsers[msg.from]?.name || msg.from });
-      await remove(ref(db, `mailbox/${me.number}/${snap.key}`));
-      if (activePeer === msg.from) renderMessages();
-      window.renderChats();
-    });
-
-    onChildAdded(ref(db, `signals/${me.number}`), async (snap) => {
-      const sig = snap.val();
-      await remove(ref(db, `signals/${me.number}/${snap.key}`));
-      if (!sig) return;
-      await handleSignal(sig);
-    });
-
-    window.renderChats();
-    window.renderRecents();
-    renderVoicemails();
+    } catch { return null; }
   }
-
-  // ---------- Messaging ----------
-  window.sendMessage = async () => {
-    const input = document.getElementById("msg-input");
-    const text = input.value.trim();
-    if (!text || !activePeer || !me) return;
-    input.value = "";
-    const msgId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    const payload = { id: msgId, from: me.number, text, ts: Date.now() };
-    if (dataChannel && dataChannel.readyState === "open") {
-      dataChannel.send(JSON.stringify({ type: "chat", payload }));
-      await dbPut("messages", { ...payload, peer: activePeer, via: "p2p" });
+  async function deleteCustomAudio() {
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).delete("active");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {}
+    customAudioBuffer = null;
+    state.customSoundName = null;
+    if (state.sound === "custom") state.sound = "chimes";
+    saveState(); syncCustomUI();
+  }
+  function syncCustomUI() {
+    if (state.customSoundName) {
+      el.customOption.disabled = false;
+      el.customOption.textContent = `Custom: ${state.customSoundName}`;
+      el.customManageRow.style.display = "flex";
+      el.customNameLabel.textContent = `Saved: ${state.customSoundName}`;
     } else {
-      await set(ref(db, `mailbox/${activePeer}/${msgId}`), payload);
-      await dbPut("messages", { ...payload, peer: activePeer, via: "relay" });
+      el.customOption.disabled = true;
+      el.customOption.textContent = "Custom Sound (None saved)";
+      el.customManageRow.style.display = "none";
     }
-    await renderMessages();
-  };
-
-  // ---------- Answering Machine & Voicemail ----------
-  window.saveAMSettings = () => {
-    amSettings = {
-      enabled: document.getElementById("am-enabled").checked,
-      timeout: Math.max(5, Math.min(60, parseInt(document.getElementById("am-timeout").value || "15", 10)))
-    };
-    localStorage.setItem("p2p_am", JSON.stringify(amSettings));
-  };
-
-  async function updateGreetingStatus() {
-    const g = await dbGet("blobs", "greeting");
-    document.getElementById("greeting-status").textContent = g ? "Custom voice greeting saved locally." : "No custom greeting saved.";
+    el.soundSelect.value = state.sound;
   }
-
-  window.toggleRecordGreeting = async () => {
-    const btn = document.getElementById("btn-rec-greeting");
-    if (greetingRecorder && greetingRecorder.state === "recording") {
-      greetingRecorder.stop();
-      btn.textContent = "● Record Greeting";
-      return;
+  async function requestWakeLock() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setWakeLock === "function") {
+      try { window.AndroidBridge.setWakeLock(true); } catch {}
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    greetingChunks = [];
-    greetingRecorder = new MediaRecorder(stream);
-    greetingRecorder.ondataavailable = (e) => { if (e.data.size) greetingChunks.push(e.data); };
-    greetingRecorder.onstop = async () => {
-      const blob = new Blob(greetingChunks, { type: greetingRecorder.mimeType || "audio/webm" });
-      await dbPut("blobs", { key: "greeting", blob });
-      stream.getTracks().forEach(t => t.stop());
-      updateGreetingStatus();
-    };
-    greetingRecorder.start();
-    btn.textContent = "■ Stop Recording";
-  };
-
-  window.playGreetingPreview = async () => {
-    const g = await dbGet("blobs", "greeting");
-    if (!g) return alert("Record a greeting first.");
-    new Audio(URL.createObjectURL(g.blob)).play();
-  };
-
-  window.deleteGreeting = async () => {
-    await dbDelete("blobs", "greeting");
-    updateGreetingStatus();
-  };
-
-  async function renderVoicemails() {
-    const vms = (await dbAll("voicemails")).sort((a, b) => b.ts - a.ts);
-    const el = document.getElementById("voicemail-list");
-    if (!vms.length) return el.innerHTML = `<div class="small" style="padding:12px;">No voicemails yet.</div>`;
-    el.innerHTML = vms.map(v => `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <b>${v.name || v.from}</b>
-          <span class="small">${new Date(v.ts).toLocaleString()}</span>
-        </div>
-        <audio controls src="${URL.createObjectURL(v.blob)}" style="width:100%; height:36px;"></audio>
-      </div>`).join("");
+    if (!("wakeLock" in navigator)) { el.wakeLockBadge.textContent = "Wake Lock: N/A"; return false; }
+    try {
+      if (wakeLock) return true;
+      wakeLock = await navigator.wakeLock.request("screen");
+      el.wakeLockBadge.textContent = "Wake Lock: On";
+      el.wakeLockBadge.classList.add("active");
+      wakeLock.addEventListener("release", () => {
+        wakeLock = null;
+        el.wakeLockBadge.textContent = "Wake Lock: Off";
+        el.wakeLockBadge.classList.remove("active");
+      });
+      return true;
+    } catch { el.wakeLockBadge.textContent = "Wake Lock: Off"; return false; }
   }
-
-  // ---------- WebRTC Calling ----------
-  function sendSignal(to, data) {
-    return push(ref(db, `signals/${to}`), { from: me.number, ...data });
-  }
-
-  function setupDataChannel(ch) {
-    dataChannel = ch;
-    ch.binaryType = "arraybuffer";
-    ch.onopen = () => updatePeerHeader();
-    ch.onclose = () => updatePeerHeader();
-    ch.onmessage = async (e) => {
-      if (typeof e.data === "string") {
-        const msg = JSON.parse(e.data);
-        if (msg.type === "chat") {
-          await dbPut("messages", { ...msg.payload, peer: msg.payload.from, via: "p2p" });
-          if (activePeer === msg.payload.from) renderMessages();
-          window.renderChats();
-        } else if (msg.type === "file-meta") {
-          incomingFile = { meta: msg.meta, chunks: [], received: 0 };
-        }
-      } else {
-        incomingFile.chunks.push(e.data);
-        incomingFile.received += e.data.byteLength;
-        if (incomingFile.meta && incomingFile.received >= incomingFile.meta.size) {
-          const blob = new Blob(incomingFile.chunks, { type: incomingFile.meta.type });
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob); a.download = incomingFile.meta.name; a.click();
-          await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: activePeer, text: `Received file (P2P): ${incomingFile.meta.name}`, ts: Date.now(), via: "p2p" });
-          renderMessages();
-          incomingFile = { meta: null, chunks: [], received: 0 };
-        }
-      }
-    };
-  }
-
-  async function initPeerConnection(peerNumber, createOffer, withAudio, withVideo) {
-    if (pc) { try { pc.close(); } catch(e){} }
-    pc = new RTCPeerConnection(rtcConfig);
-    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(peerNumber, { type: "ice", candidate: e.candidate.toJSON() }); };
-    pc.ontrack = (e) => {
-      document.getElementById("remote-video").srcObject = e.streams[0];
-      document.getElementById("call-state-label").textContent = "Connected (P2P)";
-    };
-    pc.ondatachannel = (e) => setupDataChannel(e.channel);
-
-    if (withAudio || withVideo) {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
-      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      document.getElementById("local-video").srcObject = localStream;
-      showCallOverlay(allUsers[peerNumber]?.name || peerNumber, "Calling...", false);
+  async function releaseWakeLock() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setWakeLock === "function") {
+      try { window.AndroidBridge.setWakeLock(false); } catch {}
     }
-
-    if (createOffer) {
-      setupDataChannel(pc.createDataChannel("p2p"));
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await sendSignal(peerNumber, { type: "offer", sdp: offer.sdp, isCall: (withAudio || withVideo), withVideo });
-    }
+    if (wakeLock) { try { await wakeLock.release(); } catch {} wakeLock = null; }
+    el.wakeLockBadge.textContent = "Wake Lock: Off";
+    el.wakeLockBadge.classList.remove("active");
   }
-
-  function showCallOverlay(label, state, incoming) {
-    document.getElementById("call-peer-label").textContent = label;
-    document.getElementById("call-state-label").textContent = state;
-    document.getElementById("call-controls-incoming").style.display = incoming ? "flex" : "none";
-    document.getElementById("call-controls-active").style.display = incoming ? "none" : "flex";
-    document.getElementById("call-overlay").classList.add("active");
-  }
-
-  window.startCall = async (withVideo) => {
-    if (!activePeer || !me) return;
-    await dbPut("recents", { id: "r_" + Date.now(), number: activePeer, name: allUsers[activePeer]?.name || activePeer, dir: "Outgoing", video: withVideo, ts: Date.now() });
-    await initPeerConnection(activePeer, true, true, withVideo);
-  };
-
-  window.acceptIncomingCall = async () => {
-    if (!pendingOffer) return;
-    clearTimeout(ringTimer);
-    const sig = pendingOffer; pendingOffer = null;
-    activePeer = sig.from;
-    await initPeerConnection(sig.from, false, true, sig.withVideo);
-    await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
-    const ans = await pc.createAnswer();
-    await pc.setLocalDescription(ans);
-    await sendSignal(sig.from, { type: "answer", sdp: ans.sdp });
-    showCallOverlay(allUsers[sig.from]?.name || sig.from, "Connected (P2P)", false);
-  };
-
-  window.sendToAnsweringMachine = async () => {
-    if (!pendingOffer) return;
-    clearTimeout(ringTimer);
-    const sig = pendingOffer; pendingOffer = null;
-    activePeer = sig.from;
-
-    const g = await dbGet("blobs", "greeting");
-    if (pc) { try { pc.close(); } catch(e){} }
-    pc = new RTCPeerConnection(rtcConfig);
-    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(sig.from, { type: "ice", candidate: e.candidate.toJSON() }); };
-
-    pc.ontrack = (e) => {
-      vmChunks = [];
-      const stream = e.streams[0];
-      vmRecorder = new MediaRecorder(stream);
-      vmRecorder.ondataavailable = (ev) => { if (ev.data.size) vmChunks.push(ev.data); };
-      vmRecorder.onstop = async () => {
-        const blob = new Blob(vmChunks, { type: vmRecorder.mimeType || "audio/webm" });
-        if (blob.size > 0) {
-          await dbPut("voicemails", { id: "vm_" + Date.now(), from: sig.from, name: allUsers[sig.from]?.name || sig.from, blob, ts: Date.now() });
-          renderVoicemails();
-        }
-      };
-      vmRecorder.start();
-    };
-
-    if (g && g.blob) {
-      const actx = new (window.AudioContext || window.webkitAudioContext)();
-      const dest = actx.createMediaStreamDestination();
-      const arr = await g.blob.arrayBuffer();
-      const buf = await actx.decodeAudioData(arr);
-      const src = actx.createBufferSource();
-      src.buffer = buf;
-      src.connect(dest);
-      dest.stream.getAudioTracks().forEach(t => pc.addTrack(t, dest.stream));
-      src.start();
-      showCallOverlay(allUsers[sig.from]?.name || sig.from, "Playing greeting & recording voicemail...", false);
-    } else {
-      showCallOverlay(allUsers[sig.from]?.name || sig.from, "Recording voicemail...", false);
-    }
-
-    await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
-    const ans = await pc.createAnswer();
-    await pc.setLocalDescription(ans);
-    await sendSignal(sig.from, { type: "answer", sdp: ans.sdp });
-  };
-
-  window.declineIncomingCall = () => {
-    clearTimeout(ringTimer);
-    if (pendingOffer) sendSignal(pendingOffer.from, { type: "hangup" });
-    pendingOffer = null;
-    cleanupCall();
-  };
-
-  window.toggleMute = () => {
-    if (!localStream) return;
-    localStream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
-  };
-
-  window.endCall = () => {
-    clearTimeout(ringTimer);
-    if (activePeer) sendSignal(activePeer, { type: "hangup" });
-    cleanupCall();
-  };
-
-  function cleanupCall() {
-    if (vmRecorder && vmRecorder.state === "recording") { vmRecorder.stop(); }
-    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-    document.getElementById("call-overlay").classList.remove("active");
-    document.getElementById("remote-video").srcObject = null;
-    document.getElementById("local-video").srcObject = null;
-  }
-
-  async function handleSignal(sig) {
-    const from = sig.from;
-    if (sig.type === "offer") {
-      if (sig.isCall) {
-        pendingOffer = sig;
-        await dbPut("recents", { id: "r_" + Date.now(), number: from, name: allUsers[from]?.name || from, dir: "Incoming", video: sig.withVideo, ts: Date.now() });
-        showCallOverlay(allUsers[from]?.name || from, `Incoming ${sig.withVideo ? "Video" : "Voice"} Call`, true);
-        if (amSettings.enabled) {
-          clearTimeout(ringTimer);
-          ringTimer = setTimeout(() => sendToAnsweringMachine(), (amSettings.timeout || 15) * 1000);
-        }
-      } else {
-        if (!pc) await initPeerConnection(from, false, false, false);
-        await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
-        const ans = await pc.createAnswer();
-        await pc.setLocalDescription(ans);
-        await sendSignal(from, { type: "answer", sdp: ans.sdp });
-      }
-    } else if (sig.type === "answer" && pc) {
-      await pc.setRemoteDescription({ type: "answer", sdp: sig.sdp });
-    } else if (sig.type === "ice" && pc && sig.candidate) {
-      try { await pc.addIceCandidate(sig.candidate); } catch(e) {}
-    } else if (sig.type === "hangup") {
-      cleanupCall();
-    }
-  }
-
-  window.sendFileP2P = async (file) => {
-    if (!file || !activePeer) return;
-    if (!dataChannel || dataChannel.readyState !== "open") {
-      return alert("Connect P2P with an online user first to send files directly.");
-    }
-    dataChannel.send(JSON.stringify({ type: "file-meta", meta: { name: file.name, size: file.size, type: file.type } }));
-    const chunkSize = 16384;
-    for (let offset = 0; offset < file.size; offset += chunkSize) {
-      dataChannel.send(await file.slice(offset, offset + chunkSize).arrayBuffer());
-    }
-    await dbPut("messages", { id: "f_" + Date.now(), peer: activePeer, from: me.number, text: `Sent file (P2P): ${file.name}`, ts: Date.now(), via: "p2p" });
-    renderMessages();
-  };
-
-  // ---------- Boot ----------
-  document.getElementById("am-enabled").checked = !!amSettings.enabled;
-  document.getElementById("am-timeout").value = amSettings.timeout || 15;
-
-  openDB().then(async () => {
-    await updateGreetingStatus();
-    if (me && me.number && me.name) {
-      document.getElementById("auth-screen").style.display = "none";
-      startSession();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (isRinging || el.nightOverlay.classList.contains("active")) requestWakeLock();
+      ensureAudioContext();
     }
   });
+  async function ensureAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) { showStatus("Web Audio API is not supported on this browser."); return null; }
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") { try { await audioCtx.resume(); } catch {} }
+    return audioCtx;
+  }
+  function stopAudioNodes() {
+    if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+    if (customSourceNode) { try { customSourceNode.stop(); } catch {} customSourceNode.disconnect(); customSourceNode = null; }
+    if (masterGain) { try { masterGain.disconnect(); } catch {} masterGain = null; }
+    isPreviewing = false; el.btnPreviewSound.textContent = "Preview";
+  }
+  function playTone(ctx, dest, freq, type, startTime, duration, vol = 0.25) {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, startTime);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.exponentialRampToValueAtTime(vol, startTime + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(g); g.connect(dest); osc.start(startTime); osc.stop(startTime + duration + 0.02);
+  }
+  function playBuiltInPattern(soundName, ctx, dest) {
+    const now = ctx.currentTime;
+    if (soundName === "chimes") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(ctx, dest, n, "sine", now + i * 0.35, 1.4, 0.22));
+    } else if (soundName === "pulse") {
+      playTone(ctx, dest, 220, "triangle", now, 0.65, 0.3);
+      playTone(ctx, dest, 330, "sine", now + 0.4, 0.65, 0.18);
+    } else if (soundName === "bells") {
+      [440, 554.37, 659.25].forEach((n, i) => {
+        playTone(ctx, dest, n, "sine", now + i * 0.28, 1.2, 0.24);
+        playTone(ctx, dest, n * 2, "sine", now + i * 0.28, 0.7, 0.08);
+      });
+    } else {
+      const bufferSize = ctx.sampleRate * 1.6;
+      const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+      const noise = ctx.createBufferSource(); noise.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.setValueAtTime(600, now); filter.Q.setValueAtTime(1.2, now);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(0.32, now + 0.6); g.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+      noise.connect(filter); filter.connect(g); g.connect(dest); noise.start(now); noise.stop(now + 1.6);
+      playTone(ctx, dest, 392, "sine", now + 0.2, 1.2, 0.12);
+    }
+  }
+  async function startAlarmAudio(fadeSeconds, isPreview = false) {
+    stopAudioNodes();
+    const ctx = await ensureAudioContext();
+    if (!ctx) return;
+    masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(isPreview ? 0.8 : 0.02, ctx.currentTime);
+    if (!isPreview) masterGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + Math.max(10, fadeSeconds));
+    masterGain.connect(ctx.destination);
+    if (state.sound === "custom") {
+      if (!customAudioBuffer) {
+        const saved = await loadCustomAudio();
+        if (saved && saved.blob) customAudioBuffer = await ctx.decodeAudioData(await saved.blob.arrayBuffer());
+      }
+      if (customAudioBuffer) {
+        const src = ctx.createBufferSource(); src.buffer = customAudioBuffer; src.loop = true; src.connect(masterGain); src.start(0); customSourceNode = src; return;
+      }
+    }
+    const patternMs = state.sound === "pulse" ? 1300 : 2100;
+    playBuiltInPattern(state.sound, ctx, masterGain);
+    alarmInterval = setInterval(() => {
+      if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+      playBuiltInPattern(state.sound, ctx, masterGain);
+    }, patternMs);
+  }
+  function formatTime12(date) {
+    let h = date.getHours(), m = String(date.getMinutes()).padStart(2, "0");
+    const ampm = h >= 12 ? "PM" : "AM";
+    return `${h % 12 || 12}:${m} ${ampm}`;
+  }
+  function formatTime24(date) {
+    return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  }
+  function renderCalculator() {
+    el.modeWake.classList.toggle("selected", state.calcMode === "wake");
+    el.modeBed.classList.toggle("selected", state.calcMode === "bed");
+    el.modeWake.setAttribute("aria-selected", String(state.calcMode === "wake"));
+    el.modeBed.setAttribute("aria-selected", String(state.calcMode === "bed"));
+    el.calcTimeLabel.textContent = state.calcMode === "wake" ? "Target Wake-Up Time" : "Bedtime";
+    el.calcTime.value = state.calcTime;
+    el.fallAsleepMins.value = state.fallAsleepMins;
+    const [hh, mm] = (state.calcTime || "07:00").split(":").map(Number);
+    const base = new Date(); base.setHours(hh || 0, mm || 0, 0, 0);
+    const fallMs = Math.max(0, Number(state.fallAsleepMins) || 0) * 60000;
+    el.cycleResults.innerHTML = "";
+    for (let c = 1; c <= 6; c++) {
+      const cycleMs = c * 90 * 60000;
+      const target = new Date(state.calcMode === "wake" ? base.getTime() - cycleMs - fallMs : base.getTime() + cycleMs + fallMs);
+      const isBest = c === 5;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cycle-btn" + (isBest ? " best-cycle" : "") + (state.selectedCycle === c ? " selected" : "");
+      const hrs = (c * 1.5).toFixed(c % 2 === 0 ? 0 : 1);
+      btn.innerHTML = `<div class="cycle-top"><span>${c} ${c === 1 ? "cycle" : "cycles"}</span>${isBest ? '<span class="badge best">Best</span>' : ""}</div><div class="cycle-time">${formatTime12(target)}</div><div class="cycle-dur">${hrs}h sleep + ${state.fallAsleepMins}m</div>`;
+      btn.addEventListener("click", () => {
+        state.selectedCycle = c;
+        if (state.calcMode === "bed") {
+          state.alarmTime = formatTime24(target); state.alarmEnabled = true; state.snoozeUntil = null;
+          el.alarmTime.value = state.alarmTime; el.alarmEnabled.checked = true;
+          showStatus(`Alarm set for ${formatTime12(target)} (${c} cycles).`, true);
+        } else {
+          state.alarmTime = formatTime24(base); state.alarmEnabled = true; state.snoozeUntil = null;
+          el.alarmTime.value = state.alarmTime; el.alarmEnabled.checked = true;
+          showStatus(`Go to bed by ${formatTime12(target)}. Alarm set for ${formatTime12(base)}.`, true);
+        }
+        saveState(); renderCalculator(); updateClock();
+      });
+      el.cycleResults.appendChild(btn);
+    }
+  }
+  function addHistory(label) {
+    const stamp = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    state.history.unshift({ label, stamp });
+    if (state.history.length > MAX_HISTORY) state.history = state.history.slice(0, MAX_HISTORY);
+    saveState(); renderHistory();
+  }
+  function renderHistory() {
+    el.historyList.innerHTML = state.history.length
+      ? state.history.map((item) => `<div class="history-item"><span>${item.label}</span><span>${item.stamp}</span></div>`).join("")
+      : '<div class="muted">No alarms fired yet.</div>';
+  }
+  function triggerAlarm(isTest = false) {
+    if (isRinging) return;
+    isRinging = true; el.ringOverlay.classList.add("active");
+    el.ringTime.textContent = formatTime12(new Date());
+    el.ringSub.textContent = isTest ? "Test alarm active — tap Stop to end." : `Volume fading in over ${state.fadeDuration}s...`;
+    requestWakeLock(); startAlarmAudio(state.fadeDuration, false);
+    if (window.AndroidBridge && typeof window.AndroidBridge.onAlarmRing === "function") {
+      try { window.AndroidBridge.onAlarmRing(); } catch {}
+    }
+    if (!isTest) { addHistory(`Alarm fired (${state.alarmTime})`); state.snoozeUntil = null; saveState(); }
+  }
+  function stopAlarm() {
+    isRinging = false; stopAudioNodes(); el.ringOverlay.classList.remove("active");
+    if (!el.nightOverlay.classList.contains("active")) releaseWakeLock();
+  }
+  function snoozeAlarm() {
+    stopAlarm();
+    state.snoozeUntil = Date.now() + (Number(state.snoozeMins) || 9) * 60000;
+    state.alarmEnabled = true; el.alarmEnabled.checked = true; saveState();
+    showStatus(`Snoozed for ${state.snoozeMins} minutes.`, true);
+  }
+  function enterNightMode() {
+    el.nightOverlay.classList.add("active"); el.nightOverlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("night-mode"); applyNightBrightness(); requestWakeLock();
+  }
+  function exitNightMode() {
+    el.nightOverlay.classList.remove("active"); el.nightOverlay.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("night-mode"); if (!isRinging) releaseWakeLock();
+  }
+  function applyNightBrightness() {
+    const b = Number(state.nightBrightness) || 0.75;
+    el.nightClock.style.opacity = String(b);
+    el.nightAlarmInfo.style.opacity = String(Math.max(0.2, b * 0.75));
+  }
+  function getNextAlarmDate(now) {
+    if (!state.alarmEnabled) return null;
+    if (state.snoozeUntil && state.snoozeUntil > now.getTime()) return new Date(state.snoozeUntil);
+    const [hh, mm] = (state.alarmTime || "07:00").split(":").map(Number);
+    const next = new Date(now); next.setHours(hh || 0, mm || 0, 0, 0);
+    if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
+    return next;
+  }
+  function formatCountdown(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    return `${String(Math.floor(totalSec / 3600)).padStart(2, "0")}:${String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
+  }
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0"), ss = String(now.getSeconds()).padStart(2, "0");
+    el.liveClock.textContent = `${hh}:${mm}:${ss}`; el.nightClock.textContent = `${hh}:${mm}`;
+    el.liveDate.textContent = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    const next = getNextAlarmDate(now);
+    if (next) {
+      el.countdownLabel.textContent = state.snoozeUntil && state.snoozeUntil > now.getTime() ? `Snoozed until ${formatTime12(next)}` : `Alarm at ${formatTime12(next)}`;
+      el.countdownVal.textContent = formatCountdown(next.getTime() - now.getTime());
+      el.nightAlarmInfo.textContent = `ALARM ${formatTime12(next)}`;
+    } else {
+      el.countdownLabel.textContent = "Alarm disabled"; el.countdownVal.textContent = "--:--:--"; el.nightAlarmInfo.textContent = "ALARM OFF";
+    }
+    if (state.alarmEnabled && !isRinging) {
+      if (state.snoozeUntil && now.getTime() >= state.snoozeUntil) {
+        const key = `snooze-${state.snoozeUntil}`;
+        if (state.lastFiredKey !== key) { state.lastFiredKey = key; saveState(); triggerAlarm(false); }
+      } else {
+        const currentHM = `${hh}:${mm}`, key = `${now.toDateString()}-${currentHM}`;
+        if (currentHM === state.alarmTime && now.getSeconds() < 3 && state.lastFiredKey !== key) {
+          state.lastFiredKey = key; saveState(); triggerAlarm(false);
+        }
+      }
+    }
+  }
+  async function toggleRecord() {
+    if (isRecording) { mediaRecorder.stop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      showStatus("Audio recording is not supported on this browser. Try uploading a file instead."); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = []; mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop()); clearInterval(recordTimer);
+        isRecording = false; el.btnRecord.innerHTML = "Record Custom";
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        try {
+          const name = `Recording (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`;
+          await saveCustomAudio(blob, name); customAudioBuffer = null; state.customSoundName = name; state.sound = "custom";
+          saveState(); syncCustomUI(); showStatus("Custom recording saved offline.", true);
+        } catch { showStatus("Failed to save recording to IndexedDB."); }
+      };
+      mediaRecorder.start(); isRecording = true; recordSeconds = 0;
+      el.btnRecord.innerHTML = '<span class="rec-dot"></span> Stop (0s)';
+      recordTimer = setInterval(() => {
+        recordSeconds++; el.btnRecord.innerHTML = `<span class="rec-dot"></span> Stop (${recordSeconds}s)`;
+        if (recordSeconds >= 30) mediaRecorder.stop();
+      }, 1000);
+    } catch { showStatus("Microphone permission denied."); }
+  }
+  function bindEvents() {
+    el.alarmEnabled.addEventListener("change", (e) => { state.alarmEnabled = e.target.checked; if (!state.alarmEnabled) state.snoozeUntil = null; saveState(); updateClock(); ensureAudioContext(); });
+    el.alarmTime.addEventListener("change", (e) => { state.alarmTime = e.target.value || "07:00"; state.snoozeUntil = null; saveState(); updateClock(); });
+    el.snoozeMins.addEventListener("change", (e) => { state.snoozeMins = Number(e.target.value) || 9; saveState(); });
+    el.btnTestAlarm.addEventListener("click", () => { ensureAudioContext(); triggerAlarm(true); });
+    el.btnStopAlarm.addEventListener("click", stopAlarm);
+    el.btnSnooze.addEventListener("click", snoozeAlarm);
+    el.btnEnterNight.addEventListener("click", enterNightMode);
+    el.btnQuickNight.addEventListener("click", enterNightMode);
+    el.btnExitNight.addEventListener("click", exitNightMode);
+    el.nightBrightness.addEventListener("input", (e) => { state.nightBrightness = Number(e.target.value); saveState(); applyNightBrightness(); });
+    el.modeWake.addEventListener("click", () => { state.calcMode = "wake"; saveState(); renderCalculator(); });
+    el.modeBed.addEventListener("click", () => { state.calcMode = "bed"; saveState(); renderCalculator(); });
+    el.calcTime.addEventListener("change", (e) => { state.calcTime = e.target.value || "07:00"; saveState(); renderCalculator(); });
+    el.fallAsleepMins.addEventListener("change", (e) => { state.fallAsleepMins = Math.max(0, Math.min(60, Number(e.target.value) || 0)); saveState(); renderCalculator(); });
+    el.soundSelect.addEventListener("change", (e) => { state.sound = e.target.value; saveState(); if (isPreviewing) startAlarmAudio(1, true); });
+    el.fadeDuration.addEventListener("input", (e) => { state.fadeDuration = Number(e.target.value) || 60; el.fadeLabel.textContent = state.fadeDuration; saveState(); });
+    el.btnPreviewSound.addEventListener("click", async () => { if (isPreviewing) { stopAudioNodes(); return; } isPreviewing = true; el.btnPreviewSound.textContent = "Stop Preview"; await startAlarmAudio(1, true); });
+    el.audioUpload.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { await saveCustomAudio(file, file.name); customAudioBuffer = null; state.customSoundName = file.name; state.sound = "custom"; saveState(); syncCustomUI(); showStatus(`Saved "${file.name}" for offline use.`, true); }
+      catch { showStatus("Could not save audio file to IndexedDB."); }
+      e.target.value = "";
+    });
+    el.btnRecord.addEventListener("click", toggleRecord);
+    el.btnDeleteCustom.addEventListener("click", async () => { await deleteCustomAudio(); showStatus("Custom sound deleted.", true); });
+    el.btnClearHistory.addEventListener("click", () => { state.history = []; saveState(); renderHistory(); });
+  }
+  async function init() {
+    el.alarmEnabled.checked = state.alarmEnabled; el.alarmTime.value = state.alarmTime;
+    el.snoozeMins.value = String(state.snoozeMins); el.fadeDuration.value = String(state.fadeDuration);
+    el.fadeLabel.textContent = String(state.fadeDuration); el.nightBrightness.value = String(state.nightBrightness);
+    const savedAudio = await loadCustomAudio();
+    if (savedAudio && savedAudio.name) state.customSoundName = savedAudio.name;
+    else if (state.sound === "custom") { state.customSoundName = null; state.sound = "chimes"; }
+    syncCustomUI(); renderCalculator(); renderHistory(); bindEvents(); updateClock();
+    setInterval(updateClock, 1000);
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  }
+  init();
+})();
 </script>
 </body>
 </html>

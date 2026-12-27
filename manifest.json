@@ -1,0 +1,24 @@
+{
+  "name": "Sleep Cycle Alarm",
+  "short_name": "SleepAlarm",
+  "description": "Offline sleep-cycle calculator and LED alarm clock with Web Audio fade-in.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08080a",
+  "theme_color": "#0a0a0c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
